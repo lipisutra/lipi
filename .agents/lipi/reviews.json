@@ -78,6 +78,25 @@
       }
     },
     {
+      "head": "a160e65e5134d2b1a3a87d75fe3c87126e878978",
+      "id": "2f60a95ab6837fe432747b6ba1bcb87cffa24cec088dd21b0c158a0176538d25",
+      "reason": "Новая ветка форматирования применяется только к блоку evidence, который формируется для карточек решений и обсуждений. В диффе сохраняются прежний порядок блоков, сокращение уникальных якорей и вывод причин и ролей связанных мест.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-09T06:23:41Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "src/lipi/slice_output.py",
+        "sha256": "85a14c3d5c455068fe46d4dc5070243cb5faf2df07ca30766cf2c34ccb5b43ab"
+      },
+      "target": {
+        "anchor": "response",
+        "kind": "anchor",
+        "path": "docs/ru/slice-diff.md",
+        "sha256": "fe9cfb6d78247a3b4fa00ab3a36fb20f8d8bed87b84b7e5a2c8adbe1ac0f10f7"
+      }
+    },
+    {
       "head": "581647120f0a417649bc945f4619ce7c5a1ec63c",
       "id": "372b820e609191ec0e74f575f5114d848db2f92ef1d82f70fb6038079270d35a",
       "reason": "The CLI fixture still checks exit 2 without docs, success with docs and D1 on a broken link. The new assertions concern the separate baseline command.",
@@ -189,6 +208,25 @@
         "kind": "anchor",
         "path": "docs/ru/codes.md",
         "sha256": "d1f0477b3757aebf6fb96145574661953e4021ad92db5a16d977ae61d4c94209"
+      }
+    },
+    {
+      "head": "a160e65e5134d2b1a3a87d75fe3c87126e878978",
+      "id": "8c64028e2136d579a42f0c2fdb15e1512c5c6392769fab20ec16d9146397568c",
+      "reason": "Порядок документов, мест и сигналов сохраняется. Новый блок цитат сохраняет порядок, заданный его источниками, и проходит общую фильтрацию недоступных репозиториев и нормализацию адресов в поля repo, path и target.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-09T06:24:03Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "src/lipi/repo_slice.py",
+        "sha256": "52f42c4b76192bc8b02be24aa69d1affddfa67f7c0045563073e332d3d1aae61"
+      },
+      "target": {
+        "anchor": "repos",
+        "kind": "anchor",
+        "path": "docs/ru/slice.md",
+        "sha256": "eb2a998eff854a3e0d1e663e25e517b950cc6d5ece1c02b92a0046d46736e938"
       }
     },
     {
@@ -341,6 +379,25 @@
         "kind": "anchor",
         "path": "docs/ru/map.md",
         "sha256": "3a26d4f6cf1358ac7413233dda40adf0bfe8c29810c3f172c151a991055ad62d"
+      }
+    },
+    {
+      "head": "a160e65e5134d2b1a3a87d75fe3c87126e878978",
+      "id": "e3ea61954d8cb5ac36e26284f3940a7b639db465c06a24b64de75b72cb61a6ac",
+      "reason": "Итератор видимых абзацев получил общее имя visible_paragraphs, его разбиение и порядок строк сохранены. Поиск применяет прежние правила совпадений, веса по частоте страниц и выбор одной лучшей выдержки для каждого адреса.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-09T06:23:51Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "src/lipi/search_match.py",
+        "sha256": "c748d6a57fb090cb64e6b3989370df84be7004cd7798f371369a62a1af04a50a"
+      },
+      "target": {
+        "anchor": "match",
+        "kind": "anchor",
+        "path": "docs/ru/slice-search.md",
+        "sha256": "bd67278e52c9ab28677c57a3204bd483a31e6cc4813b9daadfbca922715cd804"
       }
     },
     {

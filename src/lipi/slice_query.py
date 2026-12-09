@@ -12,6 +12,7 @@ from .checker.report import CODE_LEVELS, Report, level_of_project
 from .checker.targets import check_target_status, current_link_source, decision_id
 from .checker.workflow_index import index_path
 from .slice_index import HEADING, SliceIndex, clean_title, document_order
+from .slice_evidence import workflow_evidence
 from .slice_output import count_text
 from .slice_roles import (
     file_role_locations, has_explicit_roles, matching_roles, role_counts, role_entries, role_states,
@@ -21,10 +22,10 @@ OPEN = {'iss': {'open', 'in progress'}, 'pln': {'new', 'in progress', 'pending a
         'dsc': {'open'}, 'adr': {'proposed'}}
 ORDERS = {
     'section': ('signals', 'obey', 'excerpt', 'entry', 'code', 'tests', 'context'),
-    'decision': ('signals', 'obey', 'excerpt', 'entry', 'code', 'tests', 'context'),
-    'page': ('signals', 'obey', 'concepts', 'entry', 'code', 'tests', 'context'),
+    'decision': ('signals', 'obey', 'excerpt', 'evidence', 'entry', 'code', 'tests', 'context'),
+    'page': ('signals', 'obey', 'evidence', 'concepts', 'entry', 'code', 'tests', 'context'),
     'code': ('signals', 'obey', 'concepts', 'tests', 'code', 'context'),
-    'work': ('signals', 'obey', 'code', 'targets', 'context'),
+    'work': ('signals', 'obey', 'evidence', 'code', 'targets', 'context'),
     'diff': ('signals', 'obey', 'concepts', 'entry', 'code', 'tests', 'context'),
 }
 SUMMARY = ('errors', 'warnings', 'decisions', 'rules', 'concepts', 'entry',
@@ -426,6 +427,9 @@ def _build_slice(index, target, depth, layers, diff=None, role=None):
     all_places.sort(key=index.place_order)
     places = [place for place in all_places if not layers or _qualified_layer(place) in layers]
     blocks = {name: [] for name in ORDERS[kind]}
+    # @trace docs/ru/slice-output.md#evidence
+    if own_work:
+        blocks['evidence'] = workflow_evidence(index, index.nodes[own_work])
     notes = []
 
     related = _related(index, seeds, own_places if kind == 'code' else signal_places,

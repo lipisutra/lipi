@@ -74,17 +74,20 @@ def _destination(text, start):
     return (start, pos) if pos > start and depth == 0 else None
 
 
-def _link_spans(masked):
+def _link_spans(masked, *, navigation_only=False):
     # Links/images share the same destination syntax; labels stay untouched.
     pos, brackets = 0, []
     while pos < len(masked):
         if masked[pos] == '\\':
             pos += 2
             continue
-        if masked[pos] == '[':
-            brackets.append(pos)
+        if masked.startswith('![', pos):
+            brackets.append(True)
+            pos += 1
+        elif masked[pos] == '[':
+            brackets.append(False)
         elif masked[pos] == ']' and brackets:
-            brackets.pop()
+            image = brackets.pop()
             span = _destination(masked, pos + 2) if masked[pos:pos + 2] == '](' else None
             if span:
                 end = span[1] + (masked[span[1]:span[1] + 1] == '>')
@@ -92,14 +95,16 @@ def _link_spans(masked):
                 tail = re.match(r'''\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\))?\s*\)''',
                                 masked[end:])
                 if tail:
-                    yield span
+                    if not (navigation_only and image):
+                        yield span
                     pos = end + tail.end()
                     continue
         pos += 1
-    for match in re.finditer(r'^ {0,3}\[[^\]\n]+\]:[ \t]*', masked, re.M):
-        span = _destination(masked, match.end())
-        if span:
-            yield span
+    if not navigation_only:
+        for match in re.finditer(r'^ {0,3}\[[^\]\n]+\]:[ \t]*', masked, re.M):
+            span = _destination(masked, match.end())
+            if span:
+                yield span
 
 
 
@@ -128,7 +133,7 @@ _TAG = re.compile(rf'''<!--.*?(?:-->|\Z)|<([a-zA-Z][a-zA-Z0-9:-]*)(?:{_ATTR})*\s
 _ATTRIBUTE = re.compile(_ATTR)
 
 
-def links_in_mask(masked, source):
+def links_in_mask(masked, source, *, navigation_only=False):
     """Yield HTML and Markdown destinations in source order; offsets refer to source."""
     links, chunks, cursor = [], [], 0
     for tag in _TAG.finditer(masked):
@@ -142,7 +147,8 @@ def links_in_mask(masked, source):
             prefix = masked[masked.rfind('\n', 0, tag.start()) + 1:tag.start()].rstrip()
             if prefix.endswith('](') or re.fullmatch(r' {0,3}\[[^\]]+\]:', prefix):
                 continue
-            wanted = {'img': 'src', 'a': 'href'}.get(name.lower())
+            wanted = {'a': 'href'}.get(name.lower()) if navigation_only else {
+                'img': 'src', 'a': 'href'}.get(name.lower())
             for attr in _ATTRIBUTE.finditer(tag[0], 1 + len(name)):
                 if attr[1].lower() != wanted or not attr[2]:
                     continue
@@ -158,11 +164,13 @@ def links_in_mask(masked, source):
         cursor = tag.end()
     if chunks:
         masked = ''.join(chunks) + masked[cursor:]
-    links.extend(Link(start, end, source[start:end]) for start, end in _link_spans(masked))
+    links.extend(Link(start, end, source[start:end])
+                 for start, end in _link_spans(masked, navigation_only=navigation_only))
     return sorted(links, key=lambda link: link.start)
 
 
-def markdown_links(text):
+def markdown_links(text, *, navigation_only=False):
+    """Extract destinations, optionally limited to direct navigation links."""
     if '[' not in text and '<' not in text:
         return []
-    return links_in_mask(mask_examples(text), text)
+    return links_in_mask(mask_examples(text), text, navigation_only=navigation_only)

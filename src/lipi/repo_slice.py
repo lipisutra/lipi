@@ -148,7 +148,7 @@ def _finish(index, response, *, contract_counts=()):
                 else:
                     non_tests.append(item)
             items.append(item)
-        if kind not in ('excerpt', 'signals'):
+        if kind not in ('excerpt', 'signals', 'evidence'):
             if kind in ('entry', 'code', 'tests'):
                 items.sort(key=lambda item: (order[item['repo']],
                            index.indices[item['repo']].layer_order.index(item['layer'])

@@ -3,6 +3,37 @@
 This page covers JSON fields, history, and content selection. See the
 [slice reference](slice.md) for targets and block contents.
 
+## Evidence <a id="evidence"></a>
+
+When you slice an accepted decision or a discussion by ID, title, or file
+path without an anchor, `Evidence` appears if there are quotes from directly
+linked records. The block follows the decision excerpt or the discussion's
+rules and decisions. For a file path query it precedes the page's concepts.
+Each quote gives its source document's ID and status, plus the path and
+one-based line where the quote begins.
+
+```bash
+lipi slice ADR-010 --only evidence
+lipi slice DSC-002 --only evidence --format json
+```
+
+- A decision quotes the first substantive paragraph or list item in
+  `Decision` from each accepted decision that names it in a `Refines`
+  header. For a connected decision, the refinements come from the same
+  repository with `decisions` in `read`.
+- A discussion follows explicit links in its `Result` header field to
+  issues and plans in the same project. When a linked task supplies a quote,
+  the block shows the discussion's own `Result` once. It quotes recorded
+  `Result` fields from tasks with a final status, then possible criteria
+  from the linked tasks in source order, including criteria from active
+  tasks. The criteria come from task sections such as `Acceptance criteria`
+  and `Completion criteria`. The status on each quote applies to its source
+  document. To establish what happened to a particular idea, read the cited
+  records.
+
+In text, line breaks within a quote are folded into one line. JSON preserves
+them.
+
 ## Staleness checks <a id="staleness"></a>
 
 The documentation date uses the same lines as the [excerpt](#budget).
@@ -64,9 +95,9 @@ scope without a number. Local coverage and this count can overlap.
   It must be an integer of at least 1 and defaults to 60. Invalid
   values raise C1. The target line, summary, block headings, `notes`,
   and omission notices do not use this budget.
-- An item uses one line, even when a supporting document has several
-  `via` entries. An excerpt uses its own line count, up to
-  `max(1, slice_budget // 3)`.
+- An item uses one line, including an evidence quote with several source
+  lines or a supporting document with several `via` entries. An excerpt
+  uses its own line count, up to `max(1, slice_budget // 3)`.
 - **Excerpt boundaries.** A heading anchor's excerpt runs from its
   heading up to the next heading of the same or higher level. A table
   anchor includes the header row and its own row. An anchor in a
@@ -134,6 +165,7 @@ Each block contains `kind`, `items`, `omitted` (the omitted count), and
 | Signal | `code` (`null` for an open work item), `level`, `message`, `target`, and `path` and `line` when there is a location |
 | Concept | `target`, `title`, `code_count` (code locations across the project) |
 | Excerpt | `text`, `lines`, `cut` |
+| [Evidence](#evidence) | `kind` (`refinement`, `discussion-result`, `task-result`, or `possible-criterion`), `target` (source document ID), `status`, `path`, `line`, `quote`, `repo` if connections are configured |
 
 In [diff slices](slice-diff.md#json), `matched_targets` lists every matching target for each code and test location, including entry points.
 

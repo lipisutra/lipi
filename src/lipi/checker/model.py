@@ -268,19 +268,29 @@ class Page:
         return self._header_values().get(key, [])
 
     def _header_values(self):
-        res, key = {}, None
+        res = {}
+        for key, _, value in self.header_fields():
+            parts = (part.strip() for part in value.split("\n"))
+            res.setdefault(key, []).append(" ".join(part for part in parts if part))
+        return res
+
+    def header_fields(self):
+        """Yield (key, first physical line, raw value) for each header field."""
         if not self.h1_line:
-            return res
-        for s in self.text.split("\n")[self.h1_line:]:
+            return
+        key, line, value = None, 0, []
+        for number, s in enumerate(self.text.split("\n")[self.h1_line:], self.h1_line + 1):
             m = RE_HEADER.match(s)
             if m:
-                key = m.group(1).strip()
-                res.setdefault(key, []).append(m.group(2).strip())
+                if line:
+                    yield key, line, "\n".join(value)
+                key, line, value = m.group(1).strip(), number, [m.group(2)]
             elif s.startswith("  ") and key and s.strip():
-                res[key][-1] = (res[key][-1] + " " + s.strip()).strip()
-            elif s.strip() or res:
+                value.append(s)
+            elif s.strip() or line:
                 break
-        return res
+        if line:
+            yield key, line, "\n".join(value)
 
 
 class Project:

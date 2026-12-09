@@ -10,7 +10,8 @@ from .repo_index import qualify
 from .slice_diff_budget import section_line_count, trim_sections
 
 
-BLOCK_KINDS = ("signals", "obey", "excerpt", "concepts", "entry", "code", "tests", "targets", "context")
+BLOCK_KINDS = ("signals", "obey", "excerpt", "evidence", "concepts", "entry", "code",
+               "tests", "targets", "context")
 
 
 def _short_excerpt(lines, limit):
@@ -320,6 +321,11 @@ def _item_text(kind, item, labels):
             item["path"] = qualify(item["repo"], item["path"])
         if "target" in item and kind != "signals":
             item["target"] = qualify(item["repo"], item["target"])
+    if kind == "evidence":
+        label = tr("slice.evidence." + item["kind"])
+        source = item["target"] + (" (%s)" % item["status"] if item.get("status") else "")
+        quote = " ".join(line.strip() for line in item["quote"].splitlines())
+        return "%s · %s · %s:%d — %s" % (label, source, item["path"], item["line"], quote)
     if kind == "signals":
         if item.get("code"):
             prefix = "! %s  " % item["code"]
