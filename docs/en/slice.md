@@ -203,9 +203,9 @@ Missing trace markers, Git, or locations in some layers are reported in
 
 ## JSON <a id="json"></a>
 
-`schema: 1` uses the [response schema](slice-output.md#json). A text miss can provide
-[`search_command`](slice-search.md#output) and local misses can include [`suggestions`](slice-output.md#repo-search). When
-`reviews.json` exists, the summary includes
+`schema: 1` uses the [response schema](slice-output.md#json). A discussion's outcome is in `target.result`.
+A text miss can provide [`search_command`](slice-search.md#output) and local misses can include
+[`suggestions`](slice-output.md#repo-search). When `reviews.json` exists, the summary includes
 [`reviewed_pairs`](review.md#summary). New keys are compatible. Removing a key
 or changing its meaning requires a new schema and major version.
 See [diff fields](slice-diff.md#json) for `--diff` and `--staged`.

@@ -1,5 +1,16 @@
 # lipi releases
 
+## 1.5.1 — Unreleased
+
+- A discussion slice shows its recorded `Result` directly below the status,
+  including for open discussions and discussions without linked tasks.
+  JSON exposes the text in `target.result`.
+
+### Upgrading your project for 1.5.1
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates are unchanged. You can skip `lipi init`.
+
 ## 1.5.0 — 2026-12-09
 
 - Ordinary `lipi slice` results can show source quotes from accepted decision

@@ -5,6 +5,12 @@ This page covers JSON fields, history, and content selection. See the
 
 ## Evidence <a id="evidence"></a>
 
+For a discussion with a nonempty `Result` header, the text slice shows its
+outcome immediately below its title and status. This works by ID, title, or
+file path without an anchor, including when the discussion is open or has
+no linked task. JSON preserves the original line breaks in `target.result`.
+The header is visible with any content budget or `--only` filter.
+
 When you slice an accepted decision or a discussion by ID, title, or file
 path without an anchor, `Evidence` appears if there are quotes from directly
 linked records. The block follows the decision excerpt or the discussion's
@@ -23,8 +29,9 @@ lipi slice DSC-002 --only evidence --format json
   repository with `decisions` in `read`.
 - A discussion follows explicit links in its `Result` header field to
   issues and plans in the same project. When a linked task supplies a quote,
-  the block shows the discussion's own `Result` once. It quotes recorded
-  `Result` fields from tasks with a final status, then possible criteria
+  the JSON block also includes the `discussion-result` item and its source
+  address. In text, that address appears with the outcome in the header.
+  The block quotes `Result` fields from tasks with a final status, then possible criteria
   from the linked tasks in source order, including criteria from active
   tasks. The criteria come from task sections such as `Acceptance criteria`
   and `Completion criteria`. The status on each quote applies to its source
@@ -93,8 +100,9 @@ scope without a number. Local coverage and this count can overlap.
 
 - `slice_budget` sets the total content line budget across the response.
   It must be an integer of at least 1 and defaults to 60. Invalid
-  values raise C1. The target line, summary, block headings, `notes`,
-  and omission notices do not use this budget.
+  values raise C1. The target header (including a discussion's own
+  `Result`), summary, block headings, `notes`, and omission notices
+  do not use this budget.
 - An item uses one line, including an evidence quote with several source
   lines or a supporting document with several `via` entries. An excerpt
   uses its own line count, up to `max(1, slice_budget // 3)`.

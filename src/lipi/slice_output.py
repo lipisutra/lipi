@@ -408,6 +408,10 @@ def render_text(response, *, target_path=None, selected_blocks=None, selected_re
     if target.get("found") not in (None, "exact"):
         line += tr("slice.render.found") % target["found"]
     lines = [line]
+    result_line = ""
+    if target.get("result"):
+        quote = " ".join(row.strip() for row in target["result"].splitlines())
+        result_line = tr("slice.evidence.discussion-result") + ": " + quote
     if target_path:
         lines.append(tr("slice.render.open_path") % target_path)
     summary = _summary(response["summary"])
@@ -424,11 +428,16 @@ def render_text(response, *, target_path=None, selected_blocks=None, selected_re
     body = []
     section_offset = 0
     for block in blocks:
-        if not block["items"] and not block["omitted"]:
-            continue
         kind = block["kind"]
+        items = block["items"]
+        if result_line and kind == "evidence" and items and items[0]["kind"] == "discussion-result":
+            source = items[0]
+            result_line += " (%s:%d)" % (qualify(source.get("repo"), source["path"]), source["line"])
+            items = items[1:]
+        if not items and not block["omitted"]:
+            continue
         body.append(tr("slice.block." + kind))
-        for item in block["items"]:
+        for item in items:
             content = item["text"].splitlines() if kind == "excerpt" else [_item_text(kind, item, labels)]
             body.extend("  " + line for line in content)
             if kind == "concepts":
@@ -450,6 +459,8 @@ def render_text(response, *, target_path=None, selected_blocks=None, selected_re
         if kind in ("signals", "obey"):
             section_offset = len(body)
     body[section_offset:section_offset] = _diff_sections_text(display.get("checks", {}).get("diff", {}))
+    if result_line:
+        lines.insert(1, result_line)
     if body:
         lines.extend(["", *body])
     return "\n".join(lines)

@@ -187,10 +187,10 @@ A4: отбор по истории, затем blame до 64 файлов без
 
 ## JSON <a id="json"></a>
 
-[Схема 1](slice-output.md#json). При текстовом промахе возможен [`search_command`](slice-search.md#output),
-при локальном — [`suggestions`](slice-output.md#repo-search). С reviews.json в сводке есть [reviewed_pairs](review.md#summary).
-Новые ключи совместимы. Удаление или смена смысла требуют новой схемы и мажорной версии.
-См. [поля диффа](slice-diff.md#json).
+[Схема 1](slice-output.md#json). Итог обсуждения — `target.result`.
+При промахе возможен [`search_command`](slice-search.md#output), локально — [`suggestions`](slice-output.md#repo-search).
+С `reviews.json` в сводке есть [`reviewed_pairs`](review.md#summary).
+Новые ключи совместимы. Удаление или смена смысла требуют новой схемы и мажорной версии. [Дифф](slice-diff.md#json).
 
 ## Примеры <a id="examples"></a>
 

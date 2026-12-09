@@ -45,6 +45,38 @@ class WorkSliceContract(unittest.TestCase):
         return [item for block in response["blocks"] if block["kind"] == kind
                 for item in block["items"]]
 
+    # @trace docs/ru/slice-output.md#evidence
+    def test_discussion_result_is_shown_under_status_without_linked_work(self):
+        result = "Both risks were confirmed.\n  Shipping the guide is still open."
+        path = "workflow/discussion/dsc-001-guide.md"
+        self.write(path, "# Shipping the guide\n\n- Status: open\n- Result: " + result + "\n")
+        support.set_config(self.root, slice_budget=1)
+        for query in ("DSC-001", "Shipping the guide", path):
+            with self.subTest(query=query):
+                code, output = support.cli(self.root, "slice", query, "--format", "json")
+                self.assertEqual(code, 0, output)
+                target = json.loads(output)["target"]
+                self.assertEqual(target["status"], "open")
+                self.assertEqual(target["result"], result)
+                code, text = support.cli(self.root, "slice", query)
+                self.assertEqual(code, 0, text)
+                self.assertIn("(open)", text.splitlines()[0])
+                self.assertIn("Both risks were confirmed. Shipping the guide is still open.",
+                              text.splitlines()[1])
+                self.assertEqual(text.count("Both risks were confirmed."), 1)
+        code, filtered = support.cli(self.root, "slice", "DSC-001", "--only", "signals")
+        self.assertEqual(code, 0, filtered)
+        self.assertIn("Both risks were confirmed.", filtered.splitlines()[1])
+
+    # @trace docs/ru/slice-output.md#evidence
+    def test_empty_or_missing_result_does_not_quote_a_body_field(self):
+        for header in ("", "- Result: "):
+            with self.subTest(header=header):
+                self.work("dsc", 1, "open", "## Notes\n\n- Result: Body example.", header)
+                code, output = support.cli(self.root, "slice", "DSC-001", "--format", "json")
+                self.assertEqual(code, 0, output)
+                self.assertNotIn("result", json.loads(output)["target"])
+
     # @trace docs/ru/slice-output.md#evidence,docs/ru/slice-output.md#budget
     def test_evidence_by_id_and_path_uses_the_same_text_and_json_budget(self):
         result = "[Task](../issue/iss-001-item.md)"
@@ -68,8 +100,12 @@ class WorkSliceContract(unittest.TestCase):
                 self.assertEqual(outcome["quote"], "Kept the original value\n  across retries.")
                 code, text = support.cli(self.root, "slice", query, "--only", "evidence")
                 self.assertEqual(code, 0, text)
+                self.assertIn(result, text.splitlines()[1])
+                self.assertEqual(text.count(result), 1)
                 self.assertIn(support.localized("Possible criterion", "Возможный критерий"), text)
-                for item in evidence["items"]:
+                own_result, *linked_items = evidence["items"]
+                self.assertIn("%s:%d" % (own_result["path"], own_result["line"]), text.splitlines()[1])
+                for item in linked_items:
                     address = "%s:%d" % (item["path"], item["line"])
                     self.assertIn(address + " — " + " ".join(
                         line.strip() for line in item["quote"].splitlines()), text)

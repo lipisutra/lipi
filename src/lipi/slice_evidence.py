@@ -56,7 +56,7 @@ def _refinement_quotes(index, node):
     return quotes
 
 
-def _result(page):
+def result_field(page):
     result = None
     for key, line, value in page.header_fields():
         if key == K_RESULT:
@@ -82,13 +82,13 @@ def _linked_tasks(index, page, result):
 
 def _discussion_quotes(index, node):
     page = node['page']
-    discussion_result = _result(page)
+    discussion_result = result_field(page)
     if discussion_result is None:
         return []
     results, criteria = [], []
     for task in _linked_tasks(index, page, discussion_result[1]):
         prefix = task['target'].partition('-')[0].lower()
-        if is_final(prefix, task['status']) and (result := _result(task['page'])):
+        if is_final(prefix, task['status']) and (result := result_field(task['page'])):
             results.append(_quote(index, task, 'task-result', result))
         criteria.extend(_quote(index, task, 'possible-criterion', passage)
                         for passage in _section_passages(task['page'], CRITERIA_HEADINGS))
