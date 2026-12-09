@@ -1,6 +1,6 @@
 # lipi releases
 
-## 1.5.1 — Unreleased
+## 1.5.1 — 2026-12-09
 
 - A discussion slice shows its recorded `Result` directly below the status,
   including for open discussions and discussions without linked tasks.
