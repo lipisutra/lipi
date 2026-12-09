@@ -3211,6 +3211,10 @@
     "source_sha256": "e59e10bd0bcf199b06dc443820be94f5b4c34dda2448243622150619dd6f2232",
     "text": "С чего начинать"
   },
+  "slice.block.evidence": {
+    "source_sha256": "03867aea70acaf4c5dce37a76cf5a04dab1716d6ff70bf03761c439daa8be984",
+    "text": "Основания"
+  },
   "slice.block.excerpt": {
     "source_sha256": "e1098352b26a647a46ebf0df7dd4919c33111e6690a6c0fe2d16b9f231f917b9",
     "text": "Выдержка"
@@ -3562,6 +3566,22 @@
   "slice.diff.title": {
     "source_sha256": "16a1ba9429b1e0af83358d3deaa44542b65f404a98ae5db2f1919da014c65d85",
     "text": "проверьте связанные места"
+  },
+  "slice.evidence.discussion-result": {
+    "source_sha256": "4bbb3e8bc9b0b310e785a5118301f47d2abcfc761f3467cb5757f8693ed3a106",
+    "text": "Итог обсуждения"
+  },
+  "slice.evidence.possible-criterion": {
+    "source_sha256": "1e75bd2623a5b4af53f946e400bdb324e3048929c47334a1cd37e58b86385476",
+    "text": "Возможный критерий"
+  },
+  "slice.evidence.refinement": {
+    "source_sha256": "382b44b866b3ee498fa2d0358a3ae3bfa58753b1a02273fae24696dec7e22f51",
+    "text": "Уточнение"
+  },
+  "slice.evidence.task-result": {
+    "source_sha256": "afa66c9dd482061f7024f7c1f9a6d5ca781918b613216e79144f1f1580e32e7f",
+    "text": "Итог задачи"
   },
   "slice.git.base": {
     "source_sha256": "a824b9af75a1eec202ae40a23bb2df97507530b02cf2f68259f8c608ec7cfc8c",

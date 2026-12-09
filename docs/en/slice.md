@@ -66,6 +66,7 @@ Text headings follow the interface language. In JSON, lipi writes its explanatio
 | `signals` | Signals | Staleness (A4), target or `@trace` and `covers` status (T3), open work items, and connected repository issues (T4) |
 | `obey` | Rules and decisions to follow | Accepted decisions and sections from `AGENTS.md` or `.agents/`, excluding `.agents/lipi/` |
 | `excerpt` | Concept | The selected portion of the target |
+| `evidence` | Evidence | [Quotes from decision refinements or discussion follow-up](slice-output.md#evidence) |
 | `concepts` | Concepts | Sections implemented by a code file or anchors in a page |
 | `entry` | Entry points | Code locations that match `entry` |
 | `code` | Code locations | Other code locations by layer |
@@ -81,10 +82,9 @@ slice covers the historical work item. Messages for trace and `covers` links
 identify what to review where code relies on those targets. `codes` sets the
 severity. Ordinary links from documentation or agent instructions to
 superseded or rejected decisions also raise T3 and prompt a review of the
-text. Decisions from `decisions` are available with `"workflow": null`. Other
-blocks depend on the target.
+text. Decisions in `decisions` stay available with `"workflow": null`.
 
-| Target | Order after signals |
+| Target | Order of the main blocks after signals |
 | --- | --- |
 | Section or decision | `obey`, `excerpt`, `entry`, `code`, `tests`, `context` |
 | Page | `obey`, `concepts`, `entry`, `code`, `tests`, `context` |

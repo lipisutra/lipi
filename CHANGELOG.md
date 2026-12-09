@@ -1,5 +1,16 @@
 # lipi releases
 
+## 1.5.0 — Unreleased
+
+- Ordinary `lipi slice` results can show source quotes from accepted decision
+  refinements and formally linked discussion outcomes, with file and line
+  references.
+
+### Upgrading your project for 1.5.0
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates are unchanged. You can skip `lipi init`.
+
 ## 1.4.3 — 2026-11-27
 
 - Clean Git checkouts with LF or CRLF pass the managed-file and workflow

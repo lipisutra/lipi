@@ -45,6 +45,36 @@ class WorkSliceContract(unittest.TestCase):
         return [item for block in response["blocks"] if block["kind"] == kind
                 for item in block["items"]]
 
+    # @trace docs/ru/slice-output.md#evidence,docs/ru/slice-output.md#budget
+    def test_evidence_by_id_and_path_uses_the_same_text_and_json_budget(self):
+        result = "[Task](../issue/iss-001-item.md)"
+        discussion = self.work("dsc", 1, "closed", header="- Result: " + result)
+        self.work("iss", 1, "closed",
+                  "## Acceptance criteria\n\n- First criterion.\n- Second criterion.",
+                  header="- Result: Kept the original value\n  across retries.")
+        # A small budget should still show both Result fields before the criteria.
+        support.set_config(self.root, slice_budget=3, codes={"T3": "off", "A4": "off"})
+        for query in ("DSC-001", discussion):
+            with self.subTest(query=query):
+                code, out = support.cli(self.root, "slice", query, "--only", "evidence", "--format", "json")
+                self.assertEqual(code, 0, out)
+                response = json.loads(out)
+                evidence, = response["blocks"]
+                self.assertEqual((evidence["kind"], evidence["omitted"]), ("evidence", 1))
+                self.assertTrue(response["incomplete"])
+                self.assertEqual([item["kind"] for item in evidence["items"]],
+                                 ["discussion-result", "task-result", "possible-criterion"])
+                outcome = evidence["items"][1]
+                self.assertEqual(outcome["quote"], "Kept the original value\n  across retries.")
+                code, text = support.cli(self.root, "slice", query, "--only", "evidence")
+                self.assertEqual(code, 0, text)
+                self.assertIn(support.localized("Possible criterion", "Возможный критерий"), text)
+                for item in evidence["items"]:
+                    address = "%s:%d" % (item["path"], item["line"])
+                    self.assertIn(address + " — " + " ".join(
+                        line.strip() for line in item["quote"].splitlines()), text)
+                self.assertNotIn("Second criterion.", text)
+
     # @trace docs/ru/slice.md#blocks,docs/ru/slice.md#summary,docs/ru/slice.md#json
     def test_shared_decision_and_rules_keep_all_sources_without_expanding_code(self):
         first, second = "docs/guide.md#first", "docs/guide.md#second"

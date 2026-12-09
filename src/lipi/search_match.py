@@ -83,7 +83,7 @@ def _visible_inline(row):
     return unicodedata.normalize('NFC', html.unescape(clean_title(''.join(chunks))))
 
 
-def _paragraphs(page):
+def visible_paragraphs(page):
     """Yield visible paragraphs with their original physical line numbers."""
     paragraph, fence, comment = [], None, False
     list_indents, previous_blank, indented_code, previous_quote = [], True, False, False
@@ -301,7 +301,7 @@ def rank_documents(index, query):
     for path, page_id in index.page_ids.items():
         page = index.nodes[page_id]['page']
         terms, paragraphs = set(), []
-        for rows in _paragraphs(page):
+        for rows in visible_paragraphs(page):
             evidence = {}
             for line, text in rows:
                 if matches := words.matches(text):
