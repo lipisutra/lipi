@@ -1,6 +1,6 @@
 # lipi releases
 
-## 1.5.0 — Unreleased
+## 1.5.0 — 2026-12-09
 
 - Ordinary `lipi slice` results can show source quotes from accepted decision
   refinements and formally linked discussion outcomes, with file and line
