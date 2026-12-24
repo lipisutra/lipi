@@ -51,7 +51,7 @@ def _raw_records(raw):
             pos += 1
         records.append((old_path, new_path, old_mode[1:], new_mode, old_oid, new_oid, status))
 
-    # With --ignore-cr-at-eol, --raw still lists EOL-only files. The
+    # With --ignore-cr-at-eol, --raw can still list EOL-only files. The
     # --numstat -z entries that follow identify the paths with patches.
     patch_paths = set()
     while pos < len(fields):
@@ -68,7 +68,8 @@ def _raw_records(raw):
 
 
 def _records(data):
-    if not data:
+    # Git 2.56 can emit just the NUL separator when all edits were ignored.
+    if data in (b'', b'\0'):
         return []
     raw, separator, patch = data.partition(b'\0\0')
     if not separator:

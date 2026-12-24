@@ -48,6 +48,15 @@ class SliceDiffGit(unittest.TestCase):
         return collect_diff(SliceIndex(Project(self.root, cfg)),
                             base=None if staged else base, staged=staged)
 
+    def test_empty_diff_encodings_and_truncated_record(self):
+        raw = b':100644 100644 1234567 0000000 M\0src/example.py\0'
+        # No change, Git 2.56 separator only, Git 2.50 raw name without patch.
+        for data in (b'', b'\0', raw + b'\0'):
+            with self.subTest(data=data):
+                self.assertEqual(slice_diff._records(data), [])
+        with self.assertRaises(ValueError):
+            slice_diff._records(raw)
+
     def test_crlf_only_changes_do_not_mask_or_expand_a_real_diff(self):
         self.git('config', 'core.autocrlf', 'false')
         original = self.mark() + self.mark('keep = 1\n', SECOND)
