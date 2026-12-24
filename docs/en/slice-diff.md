@@ -13,6 +13,9 @@ lipi slice --staged
 
 Choose one source from a target, `--diff <base>`, and `--staged`. With one Git revision as its base, `--diff` examines both staged and unstaged changes to tracked files in the working tree. Stage untracked files to include them. `--staged` compares the index with HEAD, or with the empty tree before the first commit. In this mode, changed contracts and their wording come from HEAD and the index.
 
+Switching between LF and CRLF alone selects no files or regions. If the same
+edit also changes text, only the changed lines determine the targets.
+
 For each selected local document, `--staged` reads `covers` and section
 boundaries from the full page in the Git index, even when only code changed.
 For a [path through another section](slice-covers.md#paths), lipi also

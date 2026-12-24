@@ -1,5 +1,17 @@
 # lipi releases
 
+## 1.6.2 — 2026-12-25
+
+- Lipi treats LF and CRLF alike when analyzing changes. New Lipi files use
+  UTF-8 with LF. Migration preserves line endings when rewriting links.
+- Linux is the primary platform. Release checks are required on Linux and
+  macOS. Windows portability checks run on a best-effort basis.
+
+### Upgrading your project for 1.6.2
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates are unchanged. You can skip `lipi init`.
+
 ## 1.6.1 — 2026-12-24
 
 - W5 ignores work IDs in external link destinations in the master plan.

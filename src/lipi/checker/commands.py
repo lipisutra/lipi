@@ -162,7 +162,7 @@ def cmd_new(pr, argv, fmt="text"):
             head.append("- %s: %s" % (K_ADDRESSEE, argv[3]))
     skeleton, required_headings = SKELETON[prefix]
     body = tr(skeleton, language=current_language()) % required_headings
-    path.write_text("\n".join(head) + "\n\n" + body, encoding="utf-8")
+    path.write_bytes(("\n".join(head) + "\n\n" + body).encode("utf-8"))
     pr.refresh_git_files()
     pr.pages.pop(path, None)
     pr.mark_work_index = None

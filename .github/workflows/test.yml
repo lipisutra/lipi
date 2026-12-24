@@ -23,6 +23,7 @@ jobs:
               && '["ubuntu-latest", "windows-latest", "macos-latest", "ubuntu-24.04"]'
               || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,12 +35,13 @@ jobs:
         run: |
           git config --global user.name "lipi-tests"
           git config --global user.email "lipi-tests@example.com"
-      # В полной матрице эти тесты уже входят в discover.
-      - name: Быстрые проверки Windows — CRLF и пути подключений
-        if: runner.os == 'Windows' && github.event_name != 'workflow_dispatch' && !inputs.full_suite
-        run: python -m unittest -v tests.test_portability
+      - name: Windows (best effort) — запуск CLI, кодировка, окончания строк и пути
+        if: runner.os == 'Windows'
+        run: >-
+          python -m unittest -v tests.test_portability
+          tests.test_cli.TestCli.test_init_and_check_in_cwd tests.test_cli.TestWindowsEncoding
       - name: Полный набор на английском
-        if: github.event_name == 'workflow_dispatch' || inputs.full_suite
+        if: runner.os != 'Windows' && (github.event_name == 'workflow_dispatch' || inputs.full_suite)
         env:
           LIPI_TEST_TIMING: ${{ matrix.os == 'ubuntu-24.04' && '1' || '0' }}
         run: python -m unittest discover -s tests
@@ -86,57 +88,3 @@ jobs:
           lipi check --audit
       - name: Чекер по самому lipi
         run: python src/lipi/check.py --audit
-
-  test-macos-39:
-    if: github.event_name == 'workflow_dispatch' || inputs.full_suite
-    # Для arm64-macOS setup-python сборок Python 3.9 не даёт: ставим
-    # универсальный (universal2) установщик с python.org. Не зависит от
-    # образа macos-13, который выводится из эксплуатации и подолгу стоит
-    # в очереди.
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Python 3.9 (установщик с python.org)
-        run: |
-          curl -L -o /tmp/python39.pkg https://www.python.org/ftp/python/3.9.13/python-3.9.13-macos11.pkg
-          sudo installer -pkg /tmp/python39.pkg -target /
-          /usr/local/bin/python3.9 --version
-      - name: Имя и почта git для тестов с коммитами
-        run: |
-          git config --global user.name "lipi-tests"
-          git config --global user.email "lipi-tests@example.com"
-      - name: Совместимость macOS — запуск CLI, CRLF и пути подключений
-        run: >-
-          /usr/local/bin/python3.9 -m unittest -v tests.test_portability
-          tests.test_cli.TestCli.test_init_and_check_in_cwd
-      - name: Чекер по самому lipi
-        run: /usr/local/bin/python3.9 src/lipi/check.py --audit
-
-  test-windows-39:
-    if: github.event_name == 'workflow_dispatch' || inputs.full_suite
-    # Для Windows setup-python сборок Python 3.9 не даёт вовсе: ставим
-    # установщиком с python.org (последняя версия 3.9 с бинарниками для
-    # Windows — 3.9.13).
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Python 3.9 (установщик с python.org)
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri https://www.python.org/ftp/python/3.9.13/python-3.9.13-amd64.exe -OutFile $env:RUNNER_TEMP\py39.exe
-          Start-Process -Wait -FilePath $env:RUNNER_TEMP\py39.exe -ArgumentList "/quiet","InstallAllUsers=1","PrependPath=1","TargetDir=C:\Python39","Include_launcher=0"
-          & C:\Python39\python.exe --version
-      - name: Имя и почта git для тестов с коммитами
-        run: |
-          git config --global user.name "lipi-tests"
-          git config --global user.email "lipi-tests@example.com"
-      - name: Совместимость Windows — запуск CLI, кодировка, CRLF и пути подключений
-        run: >-
-          C:\Python39\python.exe -m unittest -v tests.test_portability
-          tests.test_cli.TestCli.test_init_and_check_in_cwd tests.test_cli.TestWindowsEncoding
-      - name: Чекер по самому lipi
-        run: C:\Python39\python.exe src\lipi\check.py --audit

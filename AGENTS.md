@@ -41,7 +41,8 @@ only when they explicitly accept the result.
   or results, or the generated workflow index.
 - Branches, pull requests and `v1` get quick checks. Pushing `vX.Y.Z` starts the
   [release matrix](.agents/README.md#release). Start CI manually only on explicit request.
-  Independent platforms and Python versions can run in parallel in isolated environments.
+  Linux is primary. Linux and macOS checks are required for release.
+  Windows runs quick portability checks on a best-effort basis and never blocks release.
   Run the timing checks only on their designated runner.
 - If infrastructure prevents a required job from running, repeat only that job on
   the same tag, OS and Python series. Record the failure and replacement result.

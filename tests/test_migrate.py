@@ -859,6 +859,26 @@ class CatalogConfigTest(MigrateCase):
         self.assertEqual(json.loads(read(root / "lipi.json"))["workflow"],
                          "workflow")
 
+    def test_migration_preserves_crlf_and_unedited_bytes(self):
+        root = self.empty_project()
+        config = root / "lipi.json"
+        support.w(config, '{"docs": "docs", "workflow": "workflow"}\r\n')
+        support.w(root / "materials/current/one.md",
+                  "# One\r\n\r\n- Created: 2026-01-01\r\n\r\n## Purpose\r\n\r\nText.\r\n")
+        page = root / "README.md"
+        before = b"# Guide\r\n\n[One](materials/current/one.md)\r\nEnd"
+        page.write_bytes(before)
+        git_fixture(root)
+        code, out = migrate(root, "materials", "--apply")
+        self.assertEqual(code, 0, out)
+        moved = next((root / "materials/plan/2026").glob("*-one.md"))
+        self.assertEqual(page.read_bytes(), before.replace(
+            b"materials/current/one.md", moved.relative_to(root).as_posix().encode()))
+        for path in (moved, config):
+            data = path.read_bytes()
+            self.assertIn(b"\r\n", data, path)
+            self.assertNotIn(b"\n", data.replace(b"\r\n", b""), path)
+
     def test_different_catalog_updates_config(self):
         root = self.empty_project()
         support.w(root / "lipi.json", '{"docs": "docs", "workflow": "workflow"}\n')

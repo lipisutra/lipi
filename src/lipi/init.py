@@ -279,7 +279,7 @@ def write_lock(root, version, files, enforce=False):
     if path.is_file() and path.read_text(encoding="utf-8") == text:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))
 
 
 def rel_name(root, path):
@@ -348,7 +348,7 @@ def sync_hook(root, enforce, dry_run=False):
     if action in ("created", "updated"):
         if not dry_run:
             hook.parent.mkdir(parents=True, exist_ok=True)
-            hook.write_text(hook_text(), encoding="utf-8")
+            hook.write_bytes(hook_text().encode("utf-8"))
             hook.chmod(hook.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP
                        | stat.S_IXOTH)
     elif action == "removed" and not dry_run:
@@ -425,7 +425,7 @@ def add_ci(root, templates=None, dry_run=False):
         print(tr(key) % CI_REL)
         if not dry_run:
             dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_text(text, encoding="utf-8")
+            dst.write_bytes(text.encode("utf-8"))
     lock_files[CI_REL] = digest
     if not dry_run:
         write_lock(root, version, lock_files, lock_enforce)

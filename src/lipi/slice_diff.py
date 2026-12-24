@@ -31,13 +31,14 @@ def _git(root, *args, data=None):
 
 
 def _raw_records(raw):
-    """NUL-delimited raw names avoid Git's quoting and unusual-path ambiguity."""
+    """Read --raw records and optional --numstat paths without unquoting names."""
     if not raw:
-        return
+        return [], set()
     fields, pos = raw.removesuffix(b'\0').split(b'\0'), 0
-    while pos < len(fields):
+    records = []
+    while pos < len(fields) and fields[pos].startswith(b':'):
         header = fields[pos].split()
-        if len(header) != 5 or not header[0].startswith(b':'):
+        if len(header) != 5:
             raise ValueError(tr('slice.git.invalid_header'))
         old_mode, new_mode, old_oid, new_oid, status = header
         if status.startswith(b'U'):
@@ -48,7 +49,22 @@ def _raw_records(raw):
         if status[:1] in (b'R', b'C'):
             new_path = os.fsdecode(fields[pos])
             pos += 1
-        yield old_path, new_path, old_mode[1:], new_mode, old_oid, new_oid, status
+        records.append((old_path, new_path, old_mode[1:], new_mode, old_oid, new_oid, status))
+
+    # With --ignore-cr-at-eol, --raw still lists EOL-only files. The
+    # --numstat -z entries that follow identify the paths with patches.
+    patch_paths = set()
+    while pos < len(fields):
+        stat = fields[pos].split(b'\t', 2)
+        if len(stat) != 3:
+            raise ValueError(tr('slice.git.invalid_header'))
+        name = stat[2]
+        pos += 1
+        if not name:  # rename: empty field, old name, new name
+            name = fields[pos + 1]
+            pos += 2
+        patch_paths.add(os.fsdecode(name))
+    return records, patch_paths
 
 
 def _records(data):
@@ -58,7 +74,10 @@ def _records(data):
     if not separator:
         raise ValueError(tr('slice.git.incomplete_diff'))
     records = []
-    for old_path, new_path, old_mode, new_mode, old_oid, new_oid, status in _raw_records(raw):
+    changes, patch_paths = _raw_records(raw)
+    for old_path, new_path, old_mode, new_mode, old_oid, new_oid, status in changes:
+        if new_path not in patch_paths:
+            continue
         if status == b'T':
             # Git emits separate patches for the old and new entry.
             records.append((old_path, old_path, old_mode, b'000000', old_oid, b'0'))
@@ -270,7 +289,8 @@ def _staged_worktree(pr, staged_paths, snapshots):
     untracked = _git(pr.root, 'ls-files', '--others', '--exclude-standard', '-z', '--', '.')
     dirty_paths = {os.fsdecode(path) for path in untracked.split(b'\0') if path}
     raw = _git(pr.root, 'diff', '--raw', '-z', '--no-abbrev', '--no-renames', '--relative', '--')
-    for path, _, mode, _, oid, _, _ in _raw_records(raw):
+    changes, _ = _raw_records(raw)
+    for path, _, mode, _, oid, _, _ in changes:
         dirty_paths.add(path)
         if path in staged_paths or mode not in REGULAR_MODES or not _code_path(pr, path):
             continue
@@ -347,7 +367,7 @@ def _current_places(index, path, rows, groups, staged):
         return set()
     if current is None:
         return set()
-    patch = _git(index.pr.root, 'diff', '-U0', '--inter-hunk-context=0',
+    patch = _git(index.pr.root, 'diff', '-U0', '--inter-hunk-context=0', '--ignore-cr-at-eol',
                  '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames',
                  '--relative', '--', ':(literal)' + path)
     mapped = _mapped_groups(groups, _unchanged(rows, _hunks(patch)), trace_groups(current, index.mark))
@@ -375,7 +395,8 @@ def collect_diff(index, base=None, staged=False):
             raise ValueError(tr('slice.git.base'))
         revision = [_git(root, 'rev-parse', '--verify', '--end-of-options',
                          base + '^{commit}').decode('ascii').strip()]
-    arguments = ['diff', '--raw', '-z', '--patch', '--no-abbrev', '--full-index',
+    arguments = ['diff', '--raw', '--numstat', '-z', '--patch', '--no-abbrev', '--full-index',
+                 '--ignore-cr-at-eol',
                  '-U0', '--inter-hunk-context=0', '--no-color', '--no-ext-diff',
                  '--no-textconv', '--find-renames', '--relative']
     arguments += ['--cached'] if staged else revision

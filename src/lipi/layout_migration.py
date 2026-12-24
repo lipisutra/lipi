@@ -296,10 +296,7 @@ def prepare_layout(root, cfg, updates, *, hook=None, external_creates=()):
         _put(changes, path, _closed_text(data.decode('utf-8'), value).encode('utf-8'),
              expected_before=source_bytes[path])
     for path, text in updates:
-        data = text.encode('utf-8')
-        if os.linesep != '\n':
-            data = data.replace(b'\n', os.linesep.encode())
-        _put(changes, path, data)
+        _put(changes, path, text.encode('utf-8'))
     if hook is not None:
         path, data, mode = hook
         _put(changes, path, data, mode=mode)

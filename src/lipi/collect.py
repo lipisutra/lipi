@@ -103,8 +103,8 @@ def main():
                     "- %s: %s" % (K_SOURCE, source)]
             dst = document_directory(lipi, "iss", today) / name
             dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_text("\n".join(head) + "\n\n" + "\n".join(body).strip("\n") + "\n",
-                           encoding="utf-8")
+            text = "\n".join(head) + "\n\n" + "\n".join(body).strip("\n") + "\n"
+            dst.write_bytes(text.encode("utf-8"))
             have.add(source)
             taken += 1
             print(tr('collect.collected') % (source, lipi.rel(dst)))

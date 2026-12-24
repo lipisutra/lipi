@@ -83,6 +83,7 @@ class MoveTransactionTest(unittest.TestCase):
         self.assert_clean_temporaries()
 
     def test_every_file_write_and_delete_rolls_back_on_error_or_interrupt(self):
+        (self.root / 'old/page.md').write_bytes(b'first\r\nsecond\nlast')
         real_write = transaction._write
         for exception in (OSError, KeyboardInterrupt):
             for nth in range(1, 5):

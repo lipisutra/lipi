@@ -95,9 +95,10 @@ def child_environment(overrides=None):
 
 
 def run(cmd, cwd=None, env=None):
+    """Compare CLI text with LF. Use read_bytes or subprocess for byte contracts."""
     p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, env=child_environment(env))
-    return p.returncode, p.stdout.decode("utf-8", "replace")
+    return p.returncode, p.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
 
 
 def check(root, *args, env=None):
@@ -166,9 +167,7 @@ def cli(cwd, *args):
 
 
 def w(path, text):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    wb(path, text.encode("utf-8"))
 
 
 def wb(path, data):
@@ -179,9 +178,9 @@ def wb(path, data):
 
 def sub(path, old, new):
     path = Path(path)
-    t = path.read_text(encoding="utf-8")
+    t = path.read_bytes().decode("utf-8")
     assert old in t, "%s: нет «%s»" % (path, old)
-    path.write_text(t.replace(old, new), encoding="utf-8")
+    w(path, t.replace(old, new))
 
 
 def found(out, code):
@@ -219,7 +218,7 @@ def header_set(root, prefix, fields, num="001"):
         while pos < len(out) and out[pos].startswith("- ") and ": " in out[pos]:
             pos += 1
         out[pos:pos] = ["- %s: %s" % (k, fields[k]) for k in missing]
-    p.write_text("\n".join(out), encoding="utf-8")
+    w(p, "\n".join(out))
 
 
 def header_del(root, prefix, key, num="001"):
@@ -227,7 +226,7 @@ def header_del(root, prefix, key, num="001"):
     lines = [s for s in p.read_text(encoding="utf-8").split("\n")
              if not (s.strip().startswith("- ") and ": " in s
                      and s.strip()[2:].split(":", 1)[0].strip() == key)]
-    p.write_text("\n".join(lines), encoding="utf-8")
+    w(p, "\n".join(lines))
 
 
 def reindex(root):
@@ -246,7 +245,7 @@ def set_config(root, **fields):
     cfg_path = root / "lipi.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     cfg.update(fields)
-    cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    w(cfg_path, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
 
 
 def git(root, *args, env=None):

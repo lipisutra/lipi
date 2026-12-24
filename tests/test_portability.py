@@ -1,6 +1,7 @@
-"""Release checks exercised on both Windows Python versions."""
+"""Quick portability checks for Windows and the full release suite."""
 import hashlib
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,6 +22,26 @@ class PortableProject(unittest.TestCase):
         code, out = support.check(root, "--format", "json", env={"CI": "true"})
         result = json.loads(out)
         return code, [(item["code"], item["file"]) for item in result["errors"] + result["warnings"]]
+
+    def test_cli_text_and_fixture_bytes(self):
+        text = "one\r\n\r\ntwo\u2028three\r\n"
+        path = self.root / "example.md"
+        support.w(path, text)
+        self.assertEqual(path.read_bytes(), text.encode())
+        code, out = support.run([sys.executable, "-c",
+                                 "import sys; sys.stdout.buffer.write(%r)" % text.encode()])
+        self.assertEqual((code, out), (0, "one\n\ntwo\u2028three\n"))
+
+    def test_new_project_files_use_lf(self):
+        code, out = support.init(self.root, "--ci", "github")
+        self.assertEqual(code, 0, out)
+        code, out = support.cli(self.root, "new", "iss", "One", "bug")
+        self.assertEqual(code, 0, out)
+        for name in ("lipi.json", "AGENTS.md", support.CI_REL, support.LOCK_REL,
+                     ".agents/lipi/README.md", "workflow/INDEX.md", support.doc(self.root, "iss")):
+            data = (self.root / name).read_bytes()
+            self.assertIn(b"\n", data, name)
+            self.assertNotIn(b"\r", data, name)
 
     # @trace docs/ru/workflow.md#ownership,docs/ru/codes.md#v3
     def test_clean_git_checkouts_and_windows_lock(self):

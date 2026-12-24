@@ -36,6 +36,13 @@ consumers, and tests marked for that contract.
   plans, issues, and discussions as Markdown in Git. Link code to a
   decision by its stable ID and use `lipi index` to refresh the workflow index.
 
+## Platform support <a id="platforms"></a>
+
+Linux is the primary platform. Releases require the full test suite on Linux
+(Python 3.9 and the latest stable Python) and macOS (latest stable Python).
+Windows support is **best effort**. We run quick checks for CLI startup,
+console encoding, line endings and paths. Windows failures do not block releases.
+
 ## Install <a id="install"></a>
 
 Install once per machine with [pipx](https://pipx.pypa.io/) and Python 3.9 or later.

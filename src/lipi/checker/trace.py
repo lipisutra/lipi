@@ -113,7 +113,7 @@ def git_changed(pr, args):
     Markdown проверяются по исходному документу, добавленные — по текущему.
     """
     cmd = ["git", "-C", str(pr.root), "diff", "-U0", "--no-color", "--relative",
-           "--full-index"]
+           "--full-index", "--ignore-cr-at-eol"]
     cmd += ["--cached"] if args.staged else [args.diff]
     out = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True
                          ).stdout.decode("utf-8", "replace")
@@ -148,7 +148,7 @@ def git_changed(pr, args):
             ["git", "-C", str(pr.root), "cat-file", "blob", ranges.previous_oid],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True
         ).stdout.decode("utf-8", "replace")
-        ranges.previous_page = Page(pr.root / path, before)
+        ranges.previous_page = Page(pr.root / path, before.replace("\r\n", "\n"))
     return changed
 
 

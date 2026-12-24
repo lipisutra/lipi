@@ -13,7 +13,7 @@ state (ADR-010). See [README](../../README.md) and [SETUP.md](../../SETUP.md).
 | <a id="check"></a>`lipi check` | Run [quick checks](checking.md). Without a settings file, checks require `docs/` and skip workflow documents. `--staged` adds staleness checks for the Git index, and `--diff A...B` compares a revision range. `--strict` treats warnings as errors. `--no-baseline` shows all errors. |
 | <a id="audit"></a>`lipi audit` | Run check and a detailed [audit](checking.md). Also reports ignored trace marker lines and review authors. `--reviews-since <revision>` shows [new review marks](checking.md#review-authors). |
 | <a id="index"></a>`lipi index` | Regenerate the [workflow index files](workflow.md), including the overview, active lists, and closure log by `Closed` year. |
-| <a id="baseline"></a>`lipi baseline [--prune]` | Requires a settings file. First setup and `baseline` record errors in `.agents/lipi/baseline.json` for comparison with later checks. Warnings, C1 and V2 are excluded. `--prune` removes fixed errors without adding new ones. Commit the baseline with the project. |
+| <a id="baseline"></a>`lipi baseline [--prune]` | Requires a settings file. First setup and `baseline` record errors in `.agents/lipi/baseline.json` for comparison with later checks. Warnings, C1 and V2 are excluded. `--prune` removes fixed errors without adding new ones. Lipi writes the baseline as UTF-8 with LF. Commit it with the project. |
 | <a id="new"></a>`lipi new <type> "Title" [kind] [lipi]` | Create a document with the next ID in the creation year. ADR and feedback use flat directories. Plan filenames omit a leading `Plan:` or `План:`. Types are `pln`, `iss`, `dsc`, `adr`, and `aud`. An issue's `Kind` is `bug`, `friction`, `request`, or `question`. Recipient `lipi` allows an issue in `.agents/lipi-feedback/` if workflow documents are disabled. |
 | <a id="selftest"></a>`lipi selftest` | Run lipi's local unittest suite from its repository. A missing test directory produces a message and exit code 2. |
 | <a id="version"></a>`lipi version [--path]` | Show the package version. `--path` also shows the checker path. `lipi --version` invokes the same command. |
@@ -67,13 +67,12 @@ Signals in a result leave its exit code unchanged.
 
 ## Move a page or directory <a id="mv"></a>
 
-`lipi mv <old path> <new path>` moves a page or directory. `lipi mv --from <file>`
-reads a list of moves. Without `--apply` the command shows the complete plan with
-exact replacements. Run `lipi help mv` for help. Positional paths are relative to
-the current directory. Paths within the list are relative to the Git root.
-Directory and list moves require affected files to match the committed state in the
-working tree and index. A single-page move preserves local edits. See
-[moves](move.md) for scope, references, refusals, rollback, and exit codes.
+`lipi mv <old path> <new path>` moves a page or directory relative to the current
+directory. `lipi mv --from <file>` reads paths relative to the Git root.
+Without `--apply`, lipi previews all replacements. Run `lipi help mv` for help.
+Directory and list moves require clean files in the working tree and index.
+A single-page move preserves local edits. Link edits preserve line endings and
+the absence of a final newline. See [moves](move.md) for rollback and exit codes.
 
 ## Output <a id="output"></a>
 
@@ -147,7 +146,7 @@ The exit codes for `check` and `audit` apply to all formats.
 
 ## Project CI <a id="ci"></a>
 
-`lipi ci github` installs the English workflow at `.github/workflows/lipi.yml`.
+`lipi ci github` writes the English workflow with LF line endings to `.github/workflows/lipi.yml`.
 You can install it at setup with `lipi init --ci github`. On pushes and pull
 requests, the job installs lipi at the same major version (`pipx install
 git+https://github.com/lipisutra/lipi@v<major>`) and runs the installed command
@@ -286,10 +285,10 @@ lipi migrate            # Preview the move and destination paths
 lipi migrate --apply    # Apply the plan
 ```
 
-Migration requires Git and a clean tree and applies moves through `git mv`. It
-preserves IDs, accepts legacy Russian headers, and writes the English fields,
-statuses, kinds, and required headings. The body remains intact. The year comes
-from `Created`, the first commit, or today's date, in that order. ADR stays flat.
+Migration uses `git mv` in a clean tree. It keeps IDs, accepts legacy Russian
+headers and writes fields, statuses, kinds and required headings in English.
+Link edits preserve the body's line endings. The year comes from `Created`,
+the first commit or today's date, in that order. ADRs stay flat.
 Migration preserves a valid `Closed` date. If it is missing, the command uses the
 commit that last closed the document when Git history establishes it. It uses
 `Updated` when it assigns a final status to legacy material without a standard

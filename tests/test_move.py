@@ -55,6 +55,18 @@ class MovePage(unittest.TestCase):
         self.assertEqual(code, 0, out)
         return out
 
+    def test_only_addresses_change_with_mixed_endings_and_no_final_newline(self):
+        before = b'# Index\r\n\r\n[Page](old.md#part)\nLast'
+        index = self.root / 'docs/README.md'
+        index.write_bytes(before)
+        body = b'# Page\r\n\r\n[Index](README.md)\r\n'
+        (self.root / 'docs/old.md').write_bytes(body)
+        self.commit()
+        self.move('docs/old.md', 'docs/sub/new.md', '--apply')
+        self.assertEqual(index.read_bytes(), before.replace(b'old.md', b'sub/new.md'))
+        self.assertEqual((self.root / 'docs/sub/new.md').read_bytes(),
+                         body.replace(b'README.md', b'../README.md'))
+
     def refused(self, old='docs/old.md', new='docs/new.md'):
         before = self.snapshot(self.root)
         code, out = support.cli(self.root, 'mv', old, new, '--apply')

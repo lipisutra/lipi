@@ -4,8 +4,8 @@ from .conventions import RE_TRACE, TRACE_ROLES
 
 
 def physical_lines(text):
-    """LF-строки без фиктивной строки после EOF; Unicode-разделители — данные."""
-    rows = text.split("\n")
+    """Строки LF или CRLF без фиктивной строки после EOF. Unicode-разделители — данные."""
+    rows = text.replace("\r\n", "\n").split("\n")
     return rows[:-1] if rows[-1] == "" else rows
 
 

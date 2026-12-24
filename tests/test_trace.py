@@ -73,6 +73,25 @@ class TraceChecks(support.Case):
     # --- T2: расхождение кода и описания (--staged / --diff) --------------------
 
     # @trace docs/ru/codes.md#t2
+    def test_t2_ignores_only_line_endings(self):
+        root = self.project()
+        support.git_init(root)
+        support.git(root, "config", "core.autocrlf", "false")
+        self.assertEqual(support.commit(root)[0], 0)
+        source = root / "src/order.py"
+        page = root / "docs/guide.md"
+        source.write_bytes(source.read_bytes().replace(b"\n", b"\r\n"))
+        code, out = support.check(root, "--diff", "HEAD")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(support.found(out, "T2"), out)
+        # A CRLF-only edit to the page must not silence a real code change.
+        page.write_bytes(page.read_bytes().replace(b"\n", b"\r\n"))
+        source.write_bytes(source.read_bytes().replace(b"max(o)", b"min(o)"))
+        support.git(root, "add", "-A")
+        code, out = support.check(root, "--staged")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(support.found(out, "T2"), out)
+
     def test_t2_staged_code_change(self):
         """Изменён только код под меткой: предупреждение T2 (--staged)."""
         root = self.project()

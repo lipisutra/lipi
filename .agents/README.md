@@ -69,6 +69,11 @@ Follow the [workflow instructions](https://github.com/lipisutra/lipi/blob/master
 
 ## Checks <a id="checks"></a>
 
+Treat LF and CRLF alike when analyzing text from files and Git. Write new
+Lipi files as UTF-8 with LF. Preserve the original line endings when editing
+user files. Check rollback against the original bytes. Keep Git attributes
+local to this repository and leave users’ Git settings alone.
+
 See [Verification and reflection in the repository’s AGENTS.md](https://github.com/lipisutra/lipi/blob/master/AGENTS.md#verification-and-reflection).
 
 The release workflow checks one clean installation from the tag on Ubuntu.
@@ -105,12 +110,13 @@ Bump the version on the first task in a release that changes behavior. Include t
    git push origin vX.Y.Z
    ```
 
-4. Pushing `vX.Y.Z` starts the required GitHub Actions jobs in parallel.
-   - Run the full suite in English on Ubuntu (3.9 and current Python),
-     macOS and Windows (current Python). Only Ubuntu 24.04 on Python 3.9
-     enforces the two-second CLI budget.
-   - On macOS and Windows with Python 3.9, check CLI startup, line endings
-     and repository paths. Windows also checks console encoding.
+4. Pushing `vX.Y.Z` starts the release checks in parallel.
+   - Linux is primary. Releases require the full English suite on Ubuntu
+     (Python 3.9 and current Python) and macOS (current Python).
+     Only Ubuntu 24.04 on Python 3.9 enforces the two-second CLI budget.
+   - Windows support is best effort. On current Python, check CLI startup,
+     console encoding, line endings and repository paths. Windows failures
+     do not block releases.
    - On Ubuntu with current Python, check the installed package once and
      test Russian messages. Run the full Russian suite there when
      `src/lipi/i18n.py` changed since the previous release or there is no

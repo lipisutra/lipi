@@ -151,10 +151,15 @@ class MigrateError(Exception):
 # --- Мелкие утилиты ----------------------------------------------------------
 
 def read_text(path):
+    """Сохраняем исходные окончания строк для точечной замены ссылок."""
     try:
-        return Path(path).read_text(encoding="utf-8")
+        return Path(path).read_bytes().decode("utf-8")
     except (UnicodeDecodeError, OSError):
         return None
+
+
+def line_ending(text):
+    return "\r\n" if text.partition("\n")[0].endswith("\r") else "\n"
 
 
 def slugify(title):
@@ -510,10 +515,14 @@ def rebuild_document(meta):
         body = lines[header["body"]:]
     while body and not body[0].strip():
         body.pop(0)
-    out = head + [""] + header_lines
+    # split("\n") оставил CR у исходных строк. Своё окончание нужно
+    # только вставляемым строкам шапки, а тело сохраняет даже смешанные.
+    newline = line_ending(meta["old_text"])
+    title = "\n".join(head).removesuffix("\r")
+    out = newline.join([title, ""] + header_lines)
     if body:
-        out += [""] + migrate_headings(body, meta["prefix"])
-    return "\n".join(out).rstrip("\n") + "\n"
+        return out + newline * 2 + "\n".join(migrate_headings(body, meta["prefix"]))
+    return out + (newline if meta["old_text"].endswith("\n") else "")
 
 
 # --- Ссылки ------------------------------------------------------------------
@@ -1259,7 +1268,7 @@ def apply_plan(plan):
     """Выполняет план: файлы, git mv, новые файлы, настройки, указатель."""
     root, wf, top = plan["root"], plan["wf"], plan["top"]
     for path, text in sorted(plan["updates"].items()):
-        path.write_text(text, encoding="utf-8")
+        path.write_bytes(text.encode("utf-8"))
     for move in plan["moves"]:
         move["new"].parent.mkdir(parents=True, exist_ok=True)
         code, out = git(top, "mv", "--", relative(move["old"], top),
@@ -1267,20 +1276,23 @@ def apply_plan(plan):
         if code != 0:
             raise MigrateError(tr('migrate.git_move_failed') % out.strip())
     if plan["readme_needed"]:
-        (wf / "README.md").write_text(plan["readme_text"], encoding="utf-8")
+        (wf / "README.md").write_bytes(plan["readme_text"].encode("utf-8"))
     if plan["masterplan_needed"]:
-        (wf / MASTERPLAN).write_text(plan["masterplan_text"], encoding="utf-8")
+        (wf / MASTERPLAN).write_bytes(plan["masterplan_text"].encode("utf-8"))
     if plan["migration_needed"]:
         history = wf / HISTORY_DIR
         history.mkdir(parents=True, exist_ok=True)
-        (history / MIGRATION).write_text(migration_text(plan), encoding="utf-8")
+        (history / MIGRATION).write_bytes(migration_text(plan).encode("utf-8"))
     cleanup_empty_dirs(wf, plan["moves"])
     if plan["config_update"]:
         cfg = dict(plan["cfg"])
         cfg["workflow"] = plan["config_update"]
-        (root / CONFIG_NAME).write_text(
-            json.dumps(cfg, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8")
+        path = root / CONFIG_NAME
+        original = read_text(path) if path.exists() else None
+        text = json.dumps(cfg, ensure_ascii=False, indent=2)
+        if original is None or original.endswith("\n"):
+            text += "\n"
+        path.write_bytes(text.replace("\n", line_ending(original or "")).encode("utf-8"))
     # Первый запуск создаёт указатель; второй — проверка по готовому каркасу:
     # ссылка из README на INDEX.md до первого запуска ещё не ведёт в файл.
     run_check(root, write_index=True)

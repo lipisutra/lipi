@@ -48,6 +48,28 @@ class SliceDiffGit(unittest.TestCase):
         return collect_diff(SliceIndex(Project(self.root, cfg)),
                             base=None if staged else base, staged=staged)
 
+    def test_crlf_only_changes_do_not_mask_or_expand_a_real_diff(self):
+        self.git('config', 'core.autocrlf', 'false')
+        original = self.mark() + self.mark('keep = 1\n', SECOND)
+        self.write('src/other.py', self.mark('other = 1\n', SECOND))
+        self.write('src/changed.py', original)
+        self.commit()
+        for name in ('docs/concept.md', 'src/other.py', 'src/changed.py'):
+            path = self.root / name
+            path.write_bytes(path.read_bytes().replace(b'\n', b'\r\n'))
+        self.assertEqual(self.collect(), {'seeds': set(), 'changed': set(), 'unmarked': 0, 'files': 0})
+        path = self.root / 'src/changed.py'
+        path.write_bytes(path.read_bytes().replace(b'value = 1', b'value = 2'))
+        expected = {'seeds': {TARGET}, 'changed': {('src/changed.py', 1)}, 'unmarked': 0, 'files': 1}
+        self.assertEqual(self.collect(), expected)
+        self.git('add', '-A')
+        path.write_bytes(path.read_bytes().replace(b'\r\n', b'\n'))
+        self.assertEqual(self.collect(staged=True)['changed'], expected['changed'])
+        # A real rename still counts, even when another file has no patch.
+        self.git('mv', 'src/changed.py', 'src/renamed file.py')
+        renamed = self.collect()
+        self.assertEqual(renamed, dict(expected, changed={('src/renamed file.py', 1)}))
+
     def test_marked_shared_targets_deduplicate_and_unmarked_replacements(self):
         self.write('src/one.py', self.mark())
         self.write('src/two.py', self.mark())

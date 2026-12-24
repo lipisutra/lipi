@@ -39,7 +39,7 @@ class LayoutStateTests(unittest.TestCase):
     def change(self, source, text, moves=None):
         moves = self.moves if moves is None else moves
         source.parent.mkdir(parents=True, exist_ok=True)
-        source.write_text(text)
+        source.write_bytes(text.encode('utf-8'))
         edits = replacements(text, path=source, moves=moves, root=self.root,
                              markdown=source.suffix == '.md')
         after = text

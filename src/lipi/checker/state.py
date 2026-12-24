@@ -95,7 +95,7 @@ def write_baseline(root, entries):
     """Записывает линию: сортированные ключи и записи (ADR-006, ADR-003)."""
     path = root / BASE_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(baseline_text(entries), encoding="utf-8")
+    path.write_bytes(baseline_text(entries).encode("utf-8"))
 
 
 # @trace docs/ru/commands.md#baseline

@@ -107,8 +107,10 @@ set, so the lists and closure log need no separate maintenance.
 
 If documents already follow the [lipi workflow rules](rules.md#workflow)
 and sit directly in their type directories, `lipi init` moves them into
-creation-year directories and applies the rules as one operation. Preview
-the plan and run it from the Git repository root.
+creation-year directories and applies the rules as one operation. New project
+files use UTF-8 with LF. When adding a missing `Closed` field, lipi follows
+the line endings of the existing header. Preview the plan and run it from
+the Git repository root.
 
 ```bash
 lipi init --dry-run
