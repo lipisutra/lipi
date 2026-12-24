@@ -92,11 +92,10 @@ text. Decisions in `decisions` stay available with `"workflow": null`.
 | Work item | `obey`, `code` (trace markers for its ID), `targets`, `context` |
 | Diff | `obey`, `concepts`, `entry`, `code`, `tests`, `context` |
 
-- **Applicable rules and decisions.** The `obey` block uses two
-  `relation` values. `link` means a document links to the target.
-  `mark` means the document and target are named in the same trace
-  marker group before one declaration. Superseded and rejected
-  decisions appear as signals.
+- **Applicable rules and decisions.** `obey` shows a document's relation
+  to the target. `link` applies to document links. `mark` applies to items
+  named together with the target in a trace group and [decisions found through
+  `covers`](slice-covers.md). Superseded and rejected decisions raise signals.
 - **Work items.** The `obey` block also follows each direct link from the
   item and applies the same related-document and refinement rules.
   Each supporting document has `via` containing the targets through
@@ -189,7 +188,8 @@ order](slice-output.md#staleness) and [A4 reviews](review.md#summary).
 
 ## Output budget <a id="budget"></a>
 
-Text and JSON use the same line budget. Up to the first half goes to severe
+Each decision or signal with its `covers` path costs one line in both text
+and JSON. Up to the first half of the budget goes to severe
 signals, then each block gets up to three lines. Remaining lines are assigned
 in output order. With `--full`, excerpts fall outside the budget. Location
 lists still share the budget, including addresses with no role. The summary
@@ -203,7 +203,8 @@ Missing trace markers, Git, or locations in some layers are reported in
 
 ## JSON <a id="json"></a>
 
-`schema: 1` uses the [response schema](slice-output.md#json). A discussion's outcome is in `target.result`.
+`schema: 1` uses the [response schema](slice-output.md#json), with optional
+[`covers` paths](slice-covers.md#output). A discussion's outcome is in `target.result`.
 A text miss can provide [`search_command`](slice-search.md#output) and local misses can include
 [`suggestions`](slice-output.md#repo-search). When `reviews.json` exists, the summary includes
 [`reviewed_pairs`](review.md#summary). New keys are compatible. Removing a key
@@ -244,10 +245,9 @@ Connection fields appear only with `repos`. They use the same metadata as the
   of name. Third repositories, external work items, and external
   instructions are excluded even from context.
 - `obey` preserves local rules. An accepted external decision enters
-  through a direct local code marker on its ID, together with
-  accepted refinements from that same source under the usual
-  decision rule. Reading requires `decisions`. Third repositories
-  are excluded. The direct-marker requirement applies to `obey`.
+  through a direct local code marker on its ID or through a [local
+  `covers` path](slice-covers.md#paths). Its accepted refinements come
+  from the same source. Reading decisions requires `decisions`.
 - A local code file slice follows external trace markers. With `--diff` or
   `--staged`, both sides of the change come from the local repository. If a
   local anchor was removed, the slice still shows markers for its old address

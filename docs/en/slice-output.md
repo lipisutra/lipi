@@ -180,6 +180,9 @@ In [diff slices](slice-diff.md#json), `matched_targets` lists every matching tar
 For `Refines` links, `relation` is `link` and the target is the canonical
 decision ID, such as `ADR-001` for `0001-….md`.
 
+Decisions and signals found through `covers` can include
+[`covers` and `covers_decision`](slice-covers.md#output).
+
 Adding a field is compatible. Removing a field or changing its meaning
 requires a new `schema` number and a major lipi release.
 

@@ -12,7 +12,7 @@ command directly from source, use the entry point, for example
 - [src/lipi/collect.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/collect.py) gathers lipi feedback from projects.
 - [src/lipi/migrate.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/migrate.py) converts an existing project's workflow documents to the lipi format.
 - [src/lipi/doctor.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/doctor.py) diagnoses project versions, pre-commit, indexes, and the baseline.
-- [src/lipi/slice.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/slice.py) runs slices. `slice_index.py` gathers links, `slice_query.py` selects results, `slice_diff.py` reads Git changes, and `slice_output.py` applies limits and renders output.
+- [src/lipi/slice.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/slice.py) runs slices. `slice_index.py` gathers links, `slice_covers.py` follows `covers` to decisions, `slice_query.py` selects results, `slice_diff.py` reads Git changes, and `slice_output.py` applies limits and renders output.
 - [src/lipi/map.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/map.py) builds a map from the shared slice index without history or project checks.
 - [src/lipi/repo_index.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/repo_index.py) indexes direct connections. `repo_slice.py` gathers their slice data and `repo_output.py` reports source state and coverage.
 - [src/lipi/locale/en/templates/](https://github.com/lipisutra/lipi/tree/v1.0.0/src/lipi/locale/en/templates/) holds setup templates for `.agents/lipi/` and project scaffolds in `seed/`.

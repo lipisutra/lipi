@@ -303,6 +303,23 @@ def _via_text(targets, labels, roles):
     return tr("slice.render.via") % ", ".join(descriptions) if descriptions else ""
 
 
+# @trace docs/ru/slice-covers.md#output role=produces
+def _covers_text(item):
+    steps = item.get("covers")
+    if not steps:
+        return ""
+    first = steps[0]
+    address = qualify(first.get("repo"), first["path"])
+    target = qualify(first.get("target_repo"), first["target"])
+    text = " (covers %s:%d → %s" % (address, first["line"], target)
+    if len(steps) == 2:
+        text += tr("slice.covers.line") % steps[1]["line"]
+    if item.get("covers_decision"):
+        decision = qualify(steps[-1].get("target_repo"), item["covers_decision"])
+        text += tr("slice.covers.refinements") % decision
+    return text + ")"
+
+
 def _item_text(kind, item, labels):
     if kind in ("entry", "code", "tests"):
         text = _place_address(item)
@@ -334,8 +351,9 @@ def _item_text(kind, item, labels):
                 if item.get("line"):
                     prefix += ":%s" % item["line"]
                 prefix += " — "
-            return prefix + item["message"]
-        return "· " + item["message"]
+        else:
+            prefix = "· "
+        return prefix + item["message"] + _covers_text(item)
     text = item["target"]
     if kind == "obey" and item.get("status"):
         text += " " + item["status"]
@@ -344,6 +362,7 @@ def _item_text(kind, item, labels):
         text += " (%s)" % item["relation"]
         if item.get("via"):
             text += tr("slice.render.via") % ", ".join(item["via"])
+        text += _covers_text(item)
     if kind in ("concepts", "targets"):
         text += " (%s)" % count_text(item["code_count"], "code")
     return text

@@ -2,7 +2,9 @@
 
 - Created: 2026-12-24
 - Updated: 2026-12-24
-- Status: open
+- Status: closed
+- Closed: 2026-12-24
+- Result: Срез находит ADR по номеру, через раздел документации и по якорю решения без метки в коде. Текст и JSON показывают путь по `covers`.
 - Kind: request
 
 ## Observation

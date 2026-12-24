@@ -3495,6 +3495,14 @@
     "source_sha256": "74ccb43976d703e7e801e9a6f50c0da24bf14c65265825ffb2324bc7e72b4b4f",
     "text": "%d предупреждений"
   },
+  "slice.covers.line": {
+    "source_sha256": "2e04979b31f3bae30962a478e555f633d07be01e83f1ef875c2ddff82bae74a9",
+    "text": ", строка %d"
+  },
+  "slice.covers.refinements": {
+    "source_sha256": "bba363d8b4e2c682a72d24e8b39b1cd5401185bbfdc82b68c6271fd2cc26fd77",
+    "text": ", через уточнения %s"
+  },
   "slice.diff.error": {
     "source_sha256": "b2f51b91daca0d74300ad883a01d1f98226a7ba9864e4acb5e687b0458915392",
     "text": "срез по изменениям: %s"

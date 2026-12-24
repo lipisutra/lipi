@@ -873,6 +873,8 @@
   "slice.count.warnings.few": "%d warnings",
   "slice.count.warnings.one": "%d warning",
   "slice.count.warnings.other": "%d warnings",
+  "slice.covers.line": ", line %d",
+  "slice.covers.refinements": ", through refinements %s",
   "slice.diff.error": "diff slice: %s",
   "slice.diff.place.before": "before changes",
   "slice.diff.reason.code-change": "code change",

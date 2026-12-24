@@ -238,18 +238,24 @@ def _resolve_local_mark(pr, token):
 def _external_path_kind(source, path):
     """Возможность определяется типом документа, до чтения его текста."""
     pr = source.project
-    if is_within(path, pr.decisions):
+    return document_path_kind(source, path, workflow=pr.wf, decisions=pr.decisions,
+                              bases=source.documentation_roots)
+
+
+def document_path_kind(source, path, *, workflow, decisions, bases):
+    """Classify a path against the directories of the selected snapshot."""
+    pr = source.project
+    if is_within(path, decisions):
         return "decisions"
     parts = list(path.relative_to(pr.root).parts[:-1]) + [path.stem]
     if any(match and match[1] != "adr"
            for match in (RE_DOC_NAME.fullmatch(part.lower()) for part in parts)):
         return "work"
-    if is_within(path, pr.wf) or is_within(path, feedback_dir(pr.root)):
+    if is_within(path, workflow) or is_within(path, feedback_dir(pr.root)):
         return "work"
     if path.name == "AGENTS.md":
         return None
     agents = pr.root / ".agents"
-    bases = source.documentation_roots
     if is_within(path, agents):
         bases = tuple(base for base in bases if is_within(base, agents))
     else:

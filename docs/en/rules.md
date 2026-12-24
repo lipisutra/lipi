@@ -209,9 +209,11 @@ gathers rules, signals, code, and tests for a target. Run it with
 `--diff` or `--staged` to see references worth reviewing after a change.
 These are read-only tools. A slice reports incomplete results so you
 can continue reading and verifying the relevant files. With `repos`,
-both commands show permitted references and read coverage. An external
-decision explicitly marked in local code appears in `obey` with accepted
-refinements from the same source. External agent instructions are
+both commands show permitted references and read coverage. Local code
+markers and [`covers` in the selected local documentation](slice-covers.md)
+can bring an external decision and its accepted refinements into `obey`.
+A direct query for a neighbor's section still requires a local code marker
+on the decision to include it in `obey`. External agent instructions are
 excluded. An unavailable source contributes no results. T4 leaves
 reference command exit codes unchanged, while `check` exits with 1 for
 T4 at `error` level. See [map](map.md) and [slice](slice.md).

@@ -96,14 +96,23 @@ targets cannot refer to other types of workflow documents or another
 project's agent rules. An unavailable source gives T4 when lipi cannot
 check the link. Use `codes` to control its level. Check the source path,
 settings, and version. Read external targets when changing linked code
-because T2 and A4 run only within a repository. A slice includes the
-explicitly traced external decision and its accepted refinements in the
-same source. Agent rules stay within the project that installed them.
+because T2 and A4 run only within a repository.
+
+For a local page or section, a slice follows `covers` to an ADR by ID,
+to an explicit anchor in its main file, or to a documentation section
+that names the ADR in its own `covers`. The second step accepts only bare
+ADR IDs from that same repository. Lipi shows the path and includes the
+accepted decision and its accepted refinements without a code marker.
+For a direct query in a neighbor, including a decision in `obey` still
+requires a local code marker on its ID. Agent rules stay local.
 
 T3 warns if a target by ID is no longer active. It covers superseded and
 rejected decisions, closed issues and discussions, and completed and
-canceled plans. It applies to both `@trace` and `covers`. Markdown
-sections, audits, and other valid statuses produce no T3 finding.
+canceled plans. For `@trace` and `covers`, `lipi check` applies T3 to explicit
+IDs. A slice can also report an inactive decision reached through `covers`.
+The signal points to the final step. For an inactive refinement the path
+names its base ADR, without attributing the link to the refinement.
+Markdown anchors and audits have no status of their own.
 Check the code and whether the link still applies. Review whether links
 to closed issues are still needed. Remove the link if it only tracked a
 temporary workaround. Compare the code with the new decision or the

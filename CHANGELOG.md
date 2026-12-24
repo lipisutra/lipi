@@ -1,7 +1,12 @@
 # lipi releases
 
-## 1.6.0 — Unreleased
+## 1.6.0 — 2026-12-24
 
+- A slice of a local document now shows the decisions behind its `covers`,
+  including decisions in connected repositories. A target can name an ADR,
+  an anchor in its main file, or a documentation section that names the
+  ADR in its own `covers`. No code marker is needed. Decisions and signals
+  show the source lines of one path in text and in the JSON `covers` field.
 - `lipi slice --staged` reads local `covers` from the Git index. Editing
   a section after staging it no longer changes the decisions shown for
   those links or the line numbers of their T3 signals.

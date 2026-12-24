@@ -15,8 +15,10 @@ Choose one source from a target, `--diff <base>`, and `--staged`. With one Git r
 
 For each selected local document, `--staged` reads `covers` and section
 boundaries from the full page in the Git index, even when only code changed.
-`--diff <base>` reads them from the working tree. Connected repositories
-always supply their working copies.
+For a [path through another section](slice-covers.md#paths), lipi also
+reads the full intermediate local page from the index, even if it has no
+staged changes. `--diff <base>` reads both steps from the working tree.
+Connected repositories always supply their permitted working copies.
 
 Reading a diff leaves files and the index untouched and does not run project checks. The code scan excludes Markdown, binary files, oversized files, documentation, workflow and decision directories, and files excluded by the trace marker scan. A pure rename with no line edits adds no targets.
 
@@ -31,6 +33,7 @@ Blocks follow the order `signals`, `obey`,
 sections and the resolved targets of affected markers, with their titles
 and code location counts. As in an ordinary slice, these targets supply
 applicable decisions, instructions, refinements, and related documents.
+Decisions and signals show their [paths through `covers`](slice-covers.md#output).
 The code and test blocks list other locations marked for the affected targets
 and include a changed declaration if it links to a changed contract. Each
 shared concept, decision, or location appears once. The [repository connection
@@ -104,9 +107,10 @@ its lines were all cut. When the budget drops entire sections,
 `checks.diff.sections_omitted` counts them. Either kind of truncation sets
 `incomplete: true`.
 
-For a T3 signal on a `covers` link in `--staged`, `line` is the one-based
-line number of the link in the indexed file. It counts from the start
-of the file even when the excerpt shows only part of the section.
+In `--staged`, each local step of a [`covers` path](slice-covers.md#output)
+gives the one-based line in the indexed file, even when the excerpt shows
+only part of the section. A T3 signal with a local `path` and `line` also
+uses the indexed address.
 
 A location's `reasons` identify the target and why it appears: `contract-change`
 for an edited section, `target-removed` for a deleted target, `decision-number`

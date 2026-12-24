@@ -5,12 +5,13 @@ import re
 import time
 
 from .i18n import tr
-from .checker.conventions import DECISION_HEADING, K_REFINES, RE_COVERS
+from .checker.conventions import DECISION_HEADING, K_REFINES
 from .checker.history import GitBlame
-from .checker.model import anchor_region, line_of, resolve_target
+from .checker.model import anchor_region, resolve_target
 from .checker.report import CODE_LEVELS, Report, level_of_project
 from .checker.targets import check_target_status, current_link_source, decision_id
 from .checker.workflow_index import index_path
+from .slice_covers import cover_paths, path_order
 from .slice_index import HEADING, SliceIndex, clean_title, document_order
 from .slice_evidence import result_field, workflow_evidence
 from .slice_output import count_text
@@ -86,30 +87,6 @@ def _status(index, target, place=None, own=False, relation='mark'):
             item['repo'] = place.get('repo') if place else index.nodes.get(target, {}).get('repo')
         result.append(item)
     return result
-
-
-def _covers(index, target):
-    page = target.get('page') if target else None
-    if page is None:
-        return []
-    allowed = (set(anchor_region(page, target['line']))
-               if target['kind'] == 'section' else None)
-    targets = []
-    for match in RE_COVERS.finditer(page.masked):
-        line = line_of(page.masked, match.start())
-        if allowed is not None and line not in allowed:
-            continue
-        for token in match[1].split(','):
-            repo = target.get('repo')
-            aid = (index.mark(token.strip(), repo=repo) if hasattr(index, 'sources')
-                   else index.mark(token.strip()))
-            if aid:
-                owner = index.sources.get(repo).project if repo is not None else index.pr
-                place = {'path': owner.rel(page.path), 'line': line, 'targets': {aid: line}}
-                if hasattr(index, 'sources'):
-                    place['repo'] = repo
-                targets.append((aid, place))
-    return targets
 
 
 def _link_status(index, target):
@@ -325,8 +302,37 @@ def _seeds_for_target(index, aid):
     return {aid}
 
 
+# @trace docs/ru/slice-covers.md#status,ADR-023
+def _cover_obligations(index, sources, staged):
+    """Keep one example per decision, all work goals and each distinct T3 site."""
+    direct, goals, signals, reported = {}, {}, [], set()
+    for origin, item, steps in sorted(cover_paths(index, sources, staged),
+                                      key=lambda path: path_order(path[2])):
+        last = steps[-1]
+        location = (item, last.get('repo'), last['path'], last['line'])
+        if location not in reported:
+            reported.add(location)
+            place = dict(last, targets={item: last['line']})
+            signals.extend(dict(signal, covers=steps) for signal in _status(index, item, place))
+        if steps[0].get('repo') is not None and item not in _explicit_decisions(index):
+            continue
+        if index.nodes[item]['kind'] == 'decision':
+            direct.setdefault(item, {'covers': steps})
+            goals.setdefault(item, set()).add(origin)
+
+    # Direct explanations win. For refinements visit the shortest paths first.
+    explanations = direct.copy()
+    via = {}
+    for root, example in direct.items():
+        for item in _decision_family(index, {root: 'mark'}):
+            via.setdefault(item, set()).update(goals[root])
+            if item not in explanations:
+                explanations[item] = dict(example, covers_decision=root.rpartition('::')[2])
+    return explanations, via, signals
+
+
 # @trace docs/ru/slice-diff.md#response
-def _work_obligations(index, work, cover_source):
+def _work_obligations(index, work, direct_links):
     """Обязательства прямых целей работы; места их кода не раскрываются."""
     related, via, refinements, signals = {}, {}, set(), []
     for goal in sorted(index.outgoing.get(work, ()), key=document_order):
@@ -336,10 +342,7 @@ def _work_obligations(index, work, cover_source):
         # Прямо названное решение или правило также нужно соблюдать.
         found.setdefault(goal, 'link')
         signals.extend(_link_status(index, index.nodes[goal]))
-        for covered, place in _covers(index, cover_source(goal)):
-            signals.extend(_status(index, covered, place))
-            if index.nodes[covered]['kind'] == 'decision':
-                found.setdefault(covered, 'mark')
+        direct_links.update(item for item, relation in found.items() if relation == 'link')
         decisions = {goal} if index.nodes[goal]['kind'] == 'decision' else set()
         refinements.update(_with_refinements(index, found, decisions))
         for item, relation in found.items():
@@ -440,41 +443,52 @@ def _build_slice(index, target, depth, layers, diff=None, role=None):
                        include_seeds=kind in ('code', 'diff'))
     own_signals = _status(index, own_work, own=True) if own_work else []
     signals = _link_status(index, target)
-    for item, place in _covers(index, target):
-        signals.extend(_status(index, item, place))
-        if index.nodes[item]['kind'] == 'decision':
-            related.setdefault(item, 'mark')
     own_decisions = {own_work} if own_work and index.nodes[own_work]['kind'] == 'decision' else set()
-    # @trace docs/ru/slice-diff.md#selection
+    # @trace docs/ru/slice-diff.md#selection,docs/ru/slice-covers.md#paths
     works = {aid} if kind == 'work' else {
         item for item in seeds if kind == 'diff' and index.nodes[item]['kind'] == 'work'}
-    cover_source = index.nodes.get
+    goals = {goal for work in works for goal in index.outgoing.get(work, ())}
+    sources = {goal: index.nodes[goal] for goal in goals}
+    staged = None
     if kind == 'diff':
         own_decisions.update(item for item in seeds if index.nodes[item]['kind'] == 'decision')
         for item in sorted(seeds, key=document_order):
             signals.extend(_link_status(index, index.nodes[item]))
-        cover_targets = seeds
         if target['_base'] is None:
             from .slice_diff import staged_cover_sources
             # An indexed section can already be gone from the working tree.
-            cover_targets = seeds | {item for item, sides in diff.get('sections', {}).items()
-                                     if sides['after'] is not None}
-            goals = {goal for work in works for goal in index.outgoing.get(work, ())}
-            cover_source = staged_cover_sources(index, diff, cover_targets | goals).get
-        for item in sorted(cover_targets, key=document_order):
-            for covered, place in _covers(index, cover_source(item)):
-                signals.extend(_status(index, covered, place))
-                if index.nodes[covered]['kind'] == 'decision':
-                    related.setdefault(covered, 'mark')
+            staged = diff
+            after = {item for item, sides in diff.get('sections', {}).items()
+                     if sides['after'] is not None}
+            sources = staged_cover_sources(index, diff, seeds | after | goals)
+        else:
+            sources.update((item, index.nodes[item]) for item in seeds)
+    elif 'page' in target:
+        sources[aid] = target
+
+    direct_links = {item for item, relation in related.items() if relation == 'link'}
     refinement_targets = _with_refinements(index, related, own_decisions)
     via = {item: {aid} for item in related} if kind == 'work' else {}
     for work in sorted(works, key=document_order):
-        found, origins, refinements, statuses = _work_obligations(index, work, cover_source)
+        found, origins, refinements, statuses = _work_obligations(index, work, direct_links)
         refinement_targets.update(refinements)
         signals.extend(statuses)
         for item, relation in found.items():
             related.setdefault(item, relation)
             via.setdefault(item, set()).update(origins[item])
+
+    # @trace docs/ru/slice-covers.md#status,docs/ru/slice-diff.md#response
+    explanations, origins, statuses = _cover_obligations(index, sources, staged)
+    signals.extend(statuses)
+    for item, explanation in explanations.items():
+        if 'covers_decision' in explanation:
+            if item not in related:
+                refinement_targets.add(item)
+            related.setdefault(item, 'link')
+        else:
+            related[item] = 'link' if item in direct_links else 'mark'
+            refinement_targets.discard(item)
+        via.setdefault(item, set()).update(origins[item])
     # T3 относится и к другим основаниям того же объявления.
     for place in signal_places:
         for item in place['targets']:
@@ -490,7 +504,7 @@ def _build_slice(index, target, depth, layers, diff=None, role=None):
         if item in (aid, own_work):
             if ('obey' in blocks and index.nodes[item]['kind'] == 'decision'
                     and index.nodes[item].get('status') == 'accepted'):
-                blocks['obey'].append(_document(index, item, relation))
+                blocks['obey'].append(_document(index, item, relation, **explanations.get(item, {})))
             continue
         node = index.nodes[item]
         status = node.get('status')
@@ -510,14 +524,17 @@ def _build_slice(index, target, depth, layers, diff=None, role=None):
             is_rule = _is_rule(index, node)
             if (node['kind'] == 'decision' and status == 'accepted') or is_rule:
                 extra = {'via': sorted(via[item], key=document_order)} if kind == 'work' else {}
-                blocks['obey'].append(_document(index, item, relation, **extra))
+                blocks['obey'].append(_document(index, item, relation, **extra, **explanations.get(item, {})))
     stale_signals, staleness = _staleness(index, concepts, signal_places)
     signals.extend(stale_signals)
     unique = {}
     for signal in signals:
         key = (signal['code'], signal['target'], signal.get('repo'),
                signal.get('path', ''), signal.get('line', 0))
-        unique[key] = signal
+        if 'path' not in signal and signal['target'] in explanations:
+            signal.update(explanations[signal['target']])
+        if key not in unique or 'covers' in signal:
+            unique[key] = signal
     signals = sorted(unique.values(), key=lambda item: (
         {'error': 0, 'warning': 1, 'info': 2}[item['level']],
         item.get('path', item['target']), item.get('line', 0), item['target']))

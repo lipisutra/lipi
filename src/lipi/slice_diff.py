@@ -189,10 +189,10 @@ def _indexed_pages(pr, paths):
 
 
 # @trace docs/ru/slice-diff.md#selection
-def staged_cover_sources(index, diff, targets):
+def staged_cover_sources(index, diff, targets, *, paths=()):
     """Use full index pages for local covers, including anchors lost in the editor."""
-    pages = diff.get('staged_pages', {}).copy()
-    sources, paths = {}, set()
+    pages = diff.setdefault('staged_pages', {})
+    sources, paths = {}, set(paths)
     for aid in targets:
         node = index.nodes.get(aid)
         if node is None:

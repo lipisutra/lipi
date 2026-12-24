@@ -12,7 +12,7 @@
 - [src/lipi/collect.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/collect.py) собирает из проектов замечания, адресованные Lipi.
 - [src/lipi/migrate.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/migrate.py) переводит рабочие материалы существующего проекта в формат Lipi.
 - [src/lipi/doctor.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/doctor.py) проверяет версию, состояние хука, указателей и базовой линии.
-- [src/lipi/slice.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/slice.py) запускает срез. В `slice_index.py` собираются связи, в `slice_query.py` отбираются связанные места и документы, в `slice_diff.py` читается дифф Git, а в `slice_output.py` применяется предел вывода и формируется текст.
+- [src/lipi/slice.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/slice.py) запускает срез. В `slice_index.py` собираются связи, в `slice_covers.py` разрешаются пути к решениям по `covers`, в `slice_query.py` отбираются связанные места и документы, в `slice_diff.py` читается дифф Git, а в `slice_output.py` применяется предел вывода и формируется текст.
 - [src/lipi/map.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/map.py) строит карту прямых меток по общему индексу.
 - [src/lipi/repo_index.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/repo_index.py) индексирует прямые подключения. В `repo_slice.py` собирается срез с данными соседей, в `repo_output.py` — сведения об источниках и охвате.
 - [src/lipi/locale/en/templates/](https://github.com/lipisutra/lipi/tree/v1.0.0/src/lipi/locale/en/templates/) содержит управляемые правила для `.agents/lipi/` и заготовки проекта в `seed/`.
