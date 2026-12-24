@@ -5,11 +5,27 @@
 - `lipi slice --staged` reads local `covers` from the Git index. Editing
   a section after staging it no longer changes the decisions shown for
   those links or the line numbers of their T3 signals.
+- D6 now checks explicit `covers` targets in every documentation edition,
+  including optional ones, and throughout `description`. Each source page
+  is checked once, even when directories overlap. An invalid target is
+  an error by default. T2 and the `--structure` graph keep their existing scope.
+
+Projects that install from `v1` in CI can start failing as soon as that tag
+moves. Once `v1.6.0` is available, run the following command from the project
+root to find and fix invalid targets before switching.
+
+```bash
+pipx run --spec git+https://github.com/lipisutra/lipi.git@v1.6.0 lipi check
+```
+
+Setting `"codes": {"D6": "warning"}` in `lipi.json` temporarily lowers D6
+for all pages, including the default edition. With `--strict`, warnings
+still give exit code 1.
 
 ### Upgrading your project for 1.6.0
 
 1. Upgrade Lipi with `pipx upgrade lipi`.
-2. The rules and templates are unchanged. You can skip `lipi init`.
+2. The rules and templates have changed. Run `lipi init`.
 
 ## 1.5.1 — 2026-12-09
 

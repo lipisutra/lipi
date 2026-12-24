@@ -141,7 +141,9 @@ annotations. With `new`, JSON returns the created document's path and ID.
 workflow documents, code files with trace markers, and rules. Edges
 come from links in documentation, workflow documents, instructions,
 and README, as well as `@trace`, `covers`, and master-plan links. `counts`
-breaks them down by type. `--staged` or `--diff` also includes the `stale`
+breaks them down by type. The graph and T2 use `covers` only from `docs`
+outside `description`. [D6](codes.md#d6) also checks other editions and
+system documentation. `--staged` or `--diff` also includes the `stale`
 chain. The check set and codes stay the same.
 
 ## Reviewers and comparison to a revision <a id="review-authors"></a>

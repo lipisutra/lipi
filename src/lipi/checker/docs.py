@@ -142,26 +142,65 @@ def check_docs(pr, rep):
         reachable |= reachable_pages(pr, rep, pr.descr, descr_pages, pr.docs)
 
     # @trace docs/ru/codes.md#d6
-    # covers в справке используют те же цели, что метки кода, и работают
-    # также без отдельного каталога описания системы.
+    # Несколько путей могут вести к одной странице. Проверяем её один раз,
+    # сохраняя для T2 и --structure каждое прежнее вхождение в справку.
+    resolved = {}
     for page in pages:
         if is_within(page.path, pr.descr):
             continue
-        for m in RE_COVERS.finditer(page.masked):
-            for target in [x.strip() for x in m.group(1).split(",") if x.strip()]:
-                cid, err = resolve_mark(pr, target)
-                if cid is None:
-                    # @trace docs/ru/codes.md#d6,docs/ru/codes.md#t4
-                    rep.finding(target_error_code(err, "D6"), pr.rel(page.path),
-                                line_of(page.masked, m.start()),
-                                "covers: %s" % err, subject=target)
-                else:
-                    # @trace docs/ru/codes.md#t3
-                    check_target_status(pr, rep, cid, pr.rel(page.path),
-                                        line_of(page.masked, m.start()))
-                    # @trace docs/ru/codes.md#d6
-                    covers.setdefault(cid, []).append(page)
+        if page.path not in resolved:
+            resolved[page.path] = _check_page_covers(pr, rep, page)
+        for cid in resolved[page.path]:
+            covers.setdefault(cid, []).append(page)
     return pages, anchor_ids, covers, reachable
+
+
+# @trace docs/ru/codes.md#d6,docs/ru/codes.md#t3,docs/ru/codes.md#t4
+def _check_page_covers(pr, rep, page):
+    targets = []
+    for match in RE_COVERS.finditer(page.masked):
+        path = pr.rel(page.path)
+        line = line_of(page.masked, match.start())
+        for target in map(str.strip, match.group(1).split(",")):
+            if not target:
+                continue
+            cid, err = resolve_mark(pr, target)
+            if cid is None:
+                rep.finding(target_error_code(err, "D6"), path, line,
+                            "covers: %s" % err, subject=target)
+                continue
+            check_target_status(pr, rep, cid, path, line)
+            targets.append(cid)
+    return targets
+
+
+# @trace docs/ru/codes.md#d6,ADR-023
+def check_additional_covers(pr, rep, pages, editions):
+    """Проверить явные цели вне основной справки, не расширяя граф её связей."""
+    if not editions and pr.descr is None:
+        return
+    checked = {p.path for p in pages if not is_within(p.path, pr.descr)}
+    agents = pr.file_path(pr.root / "AGENTS.md")
+    validation = pr.for_target_validation()
+
+    def check(page):
+        if page is None or page.path in checked or page.path == agents:
+            return
+        if is_within(page.path, pr.wf) or is_within(page.path, pr.decisions):
+            return
+        checked.add(page.path)
+        _check_page_covers(validation, rep, page)
+
+    for page in pages:
+        check(page)
+    for edition in editions.values():
+        for page in edition.values():
+            check(page)
+    # Отдельный каталог описания системы может не входить ни в одну редакцию.
+    roots = (pr.docs, *pr.editions.values(), pr.wf, pr.decisions)
+    if pr.descr is not None and not any(is_within(pr.descr, root) for root in roots):
+        for path in pr.walk_md(pr.descr, skip=roots):
+            check(pr.page(path))
 
 
 # @trace docs/ru/codes.md#l1,docs/ru/codes.md#l2

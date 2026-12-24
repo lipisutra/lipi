@@ -82,9 +82,11 @@ T2 and A4 skip targets by document ID. For A4, uncommitted changes to both
 code and a target section count as simultaneous. Changes to code alone
 are still compared with the date of the committed section.
 
-In user help, `covers` uses the same target syntax and rules:
+In documentation, `covers` uses the same target syntax and rules:
 `<!-- covers: {{DOCS}}/page.md#short-name, ADR-018 -->`.
-An invalid `covers` target gives D6.
+Check each explicit target in `docs`, every language edition (including
+optional ones), and `description`. An invalid target gives D6, an error
+by default. T3 and T4 apply independently of the D6 level.
 
 A connection under `repos` allows external targets such as
 `core::docs/api.md#request` or `core::ADR-018` in both traces and `covers`.

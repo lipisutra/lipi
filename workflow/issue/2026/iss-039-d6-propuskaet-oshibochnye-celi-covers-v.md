@@ -2,7 +2,9 @@
 
 - Created: 2026-12-24
 - Updated: 2026-12-24
-- Status: open
+- Status: closed
+- Closed: 2026-12-24
+- Result: D6 проверяет явные цели `covers` во всех редакциях, включая необязательные, и указывает файл и строку ошибочной связи.
 - Kind: bug
 
 ## Observation

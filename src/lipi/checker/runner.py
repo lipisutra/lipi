@@ -12,7 +12,8 @@ from .audit import audit, review_base
 from .commands import cmd_baseline, cmd_new, run_project_checks
 from .config import _read_json, load_config, validate_config
 from .conventions import CONFIG_NAME, INDEX, LOCK_NAME, MASTERPLAN, RE_DECISION_NAME, RE_DOC_NAME
-from .docs import check_docs, check_edition_docs, check_edition_links, check_links
+from .docs import (check_additional_covers, check_docs, check_edition_docs,
+                   check_edition_links, check_links)
 from .model import Project, is_within, walk_md_agents
 from .report import FORMATS, Report, finding_item, json_output, level_of_project, print_gh
 from .reviews import REVIEWS_NAME, ReviewError
@@ -158,6 +159,8 @@ def check_project_content(pr, rep, *, deployment_cfg, write_index=False, announc
     # @trace docs/ru/codes.md#l1,docs/ru/codes.md#l2,docs/ru/codes.md#l3
     edition_pages = check_edition_docs(pr, rep)
     check_edition_links(pr, rep, edition_pages)
+    # @trace docs/ru/codes.md#d6
+    check_additional_covers(pr, rep, pages, edition_pages)
     docs, others = scan_workflow(pr, rep)
     latest_date = latest_closed_date()
     # @trace docs/ru/codes.md#w7

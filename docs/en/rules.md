@@ -270,9 +270,13 @@ dates tied to actual edits.
   as trace markers: a root-relative path with an anchor or a work
   item ID. For example,
   `<!-- covers: docs/development/rules.md#skidki, ADR-018 -->`.
-  Separate multiple targets with commas. When a section changes,
-  the checker prompts a review of help pages that reference that
-  exact page and anchor.
+  Separate multiple targets with commas. A change to that exact section
+  prompts a review of the help pages that reference it.
+
+[D6](codes.md#d6) checks explicit `covers` targets in `docs`, every
+edition, and `description`. Overlapping directories count each page once.
+T2 and the `--structure` graph use `covers` only from `docs` outside
+`description`.
 
 Application mode follows the package model and has yet to be verified
 on a real application.

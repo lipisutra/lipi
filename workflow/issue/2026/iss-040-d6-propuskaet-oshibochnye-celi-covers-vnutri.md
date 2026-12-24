@@ -2,7 +2,9 @@
 
 - Created: 2026-12-24
 - Updated: 2026-12-24
-- Status: open
+- Status: closed
+- Closed: 2026-12-24
+- Result: D6 проверяет `covers` в отдельном, вложенном и совпадающем с `docs` каталоге `description` один раз на страницу.
 - Kind: friction
 
 ## Observation

@@ -3,6 +3,7 @@ import os
 import re
 import subprocess
 from collections import deque
+from copy import copy
 from functools import cached_property
 from pathlib import Path
 from urllib.parse import unquote
@@ -335,6 +336,13 @@ class Project:
         """Ленивый набор своего проекта и явно подключённых соседей."""
         from ..sources import SourceSet
         return SourceSet(self)
+
+    def for_target_validation(self):
+        """Общие файлы и страницы, но свои цели и состояние чтения соседей."""
+        view = copy(self)
+        view.mark_anchors, view.mark_work, view.mark_external = {}, {}, {}
+        view.__dict__.pop("sources", None)
+        return view
 
     @cached_property
     def connected_roots(self):

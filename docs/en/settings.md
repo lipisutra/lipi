@@ -195,8 +195,9 @@ Paired pages have the same relative path within their editions, such as
 `README.md`. Edition directories cannot be nested inside one another.
 Set `docs` to `editions[default]` to use the default edition. A mismatch
 raises C1. Write `@trace` and `covers` paths from the project root and
-include the directory of the intended edition. With no `languages` key,
-documentation uses a single directory.
+include the directory of the intended edition. [D6](codes.md#d6) checks
+explicit `covers` targets in every edition, including those omitted from
+`required`. Without `languages`, there is one edition.
 
 ## Interface language <a id="interface-language"></a>
 
