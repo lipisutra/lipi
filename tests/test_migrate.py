@@ -15,6 +15,7 @@
 Фикстуры синтетические, в tempdir: чужие репозитории не трогаются (ADR-007).
 """
 import datetime
+import functools
 import json
 import os
 import shlex
@@ -57,7 +58,6 @@ def git_fixture(root, date="2026-03-01T10:00:00"):
 
 def fixture_status_dirs(root):
     """Раскладка по каталогам статусов: current/completed/backlog, журнал, отчёты."""
-    assert support.init(root)[0] == 0
     w = support.w
     w(root / "workflow" / "current" / "roadmap.md",
       "# Дорожная карта\n\n- Дата создания: 2026-01-10\n- Статус: в работе\n\n"
@@ -90,7 +90,6 @@ def fixture_status_dirs(root):
 
 def fixture_numbers(root):
     """Другая нумерация (011 и ветка 011-1), даты из коммитов, статусы словами."""
-    assert support.init(root)[0] == 0
     w = support.w
     w(root / "workflow" / "current" / "011-plan-roadmap.md",
       "# Дорожная карта\n\n- Статус: in progress\n\n## Зачем\n\nРазвитие.\n\n"
@@ -114,7 +113,6 @@ def fixture_numbers(root):
 
 def fixture_correct_layout(root):
     """Раскладка уже по правилам: документы на месте, папка-документ, нет README."""
-    assert support.init(root)[0] == 0
     (root / "workflow" / "README.md").unlink()
     w = support.w
     w(root / "workflow" / "plan" / "2026" / "pln-003-ok.md",
@@ -130,20 +128,76 @@ def fixture_correct_layout(root):
     git_fixture(root)
 
 
+def fixture_header_forms(root):
+    w = support.w
+    w(root / "workflow" / "current" / "h1case.md",
+      "# В разном регистре\n\n- ДАТА СОЗДАНИЯ: 2026-01-01\n"
+      "- дата обновления: 2026-01-02\n- СТАТУС: В работе\n\n"
+      "## Зачем\n\nНужно.\n\n## Критерии завершения\n\nГотово.\n")
+    w(root / "workflow" / "current" / "noheader.md",
+      "Текст без шапки и заголовка.\n")
+    w(root / "workflow" / "current" / "date-only.md",
+      "# Только дата\n\n- Дата: 2026-01-07\n\nТекст.\n")
+    w(root / "workflow" / "current" / "back-dates.md",
+      "# Обратные даты\n\n- Дата создания: 2026-02-01\n"
+      "- Дата обновления: 2026-01-01\n")
+    git_fixture(root)
+
+
+def template_dir():
+    # Образцы живут до конца модуля. Ни один тест не работает в них напрямую.
+    tmp = tempfile.TemporaryDirectory(prefix="lipi-migrate-base-")
+    unittest.addModuleCleanup(tmp.cleanup)
+    return Path(tmp.name)
+
+
+@functools.cache
+def initialized_project():
+    root = template_dir()
+    code, out = support.init(root)
+    if code:
+        raise AssertionError(out)
+    return root
+
+
+@functools.cache
+def migrated_project(builder):
+    """Один реальный --apply на раскладку для тестов готового результата."""
+    root = shutil.copytree(initialized_project(), template_dir() / "p")
+    builder(root)
+    code, out = migrate(root, "--apply")
+    if code:
+        raise AssertionError(out)
+    return root, out
+
+
+def tearDownModule():
+    migrated_project.cache_clear()
+    initialized_project.cache_clear()
+
+
 class MigrateCase(unittest.TestCase):
-    """Временный каталог на тест; фикстуры собираются в нём."""
+    """Каждому тесту своя копия проекта, включая рабочее дерево и индекс Git."""
 
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="lipi-migrate-"))
+        tmp = tempfile.TemporaryDirectory(prefix="lipi-migrate-")
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
 
-    def tearDown(self):
-        shutil.rmtree(self.tmp, ignore_errors=True)
-
-    def project(self, builder, name="p"):
+    def empty_project(self, name="p"):
         root = self.tmp / name
         root.mkdir()
-        builder(root)
         return root
+
+    def project(self, builder=None, name="p"):
+        root = shutil.copytree(initialized_project(), self.tmp / name)
+        if builder is not None:
+            builder(root)
+        return root
+
+    def migrated_copy(self, builder):
+        root, out = migrated_project(builder)
+        return shutil.copytree(root, self.tmp / "p"), out
 
 
 # --- План и отказы -----------------------------------------------------------
@@ -168,7 +222,7 @@ class PlanTest(MigrateCase):
         from unittest.mock import patch
         from lipi.migrate import make_plan
 
-        root = self.project(lambda path: support.init(path)).resolve()
+        root = self.project().resolve()
         tracked = root / "workflow/current/plan.md"
         ignored_work = root / "workflow/current/local.md"
         ignored_page = root / "docs/private.md"
@@ -210,7 +264,7 @@ class PlanTest(MigrateCase):
             self.assertEqual(read(path), text)
 
     def test_document_folder_with_ignored_content_refuses_before_writing(self):
-        root = self.project(lambda path: support.init(path))
+        root = self.project()
         folder = root / "workflow/current/aud-001-topic"
         main = folder / "aud-001-readme.md"
         asset = folder / "private.txt"
@@ -229,7 +283,7 @@ class PlanTest(MigrateCase):
     def test_printed_apply_command_with_disabled_workflow(self):
         for catalog in ("workflow", "materials", "work materials"):
             with self.subTest(catalog=catalog):
-                root = self.project(lambda r: None, name=catalog)
+                root = self.empty_project(name=catalog)
                 support.w(root / "lipi.json", '{"workflow": null}\n')
                 source = root / catalog / "current" / "plan.md"
                 support.w(source, "# План\n\n- Дата создания: 2026-01-01\n")
@@ -267,7 +321,7 @@ class PlanTest(MigrateCase):
                                  catalog)
 
     def test_not_git_refused(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         support.w(root / "workflow" / "current" / "plan.md", "# План\n")
         code, out = migrate(root)
         self.assertEqual(code, 2, out)
@@ -284,14 +338,14 @@ class PlanTest(MigrateCase):
             localized("# Master plan", "# Мастер-план")), 1)
 
     def test_catalog_missing_refused(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         shutil.rmtree(root / "workflow")
         code, out = migrate(root)
         self.assertEqual(code, 2, out)
         self.assertIn(localized('not found', "не найден"), out)
 
     def test_explicit_catalog_missing_refused(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         code, out = migrate(root, "nope")
         self.assertEqual(code, 2, out)
         self.assertIn(localized('not found', "не найден"), out)
@@ -302,14 +356,8 @@ class PlanTest(MigrateCase):
 class StatusDirsTest(MigrateCase):
     """Фикстура A: current/completed/backlog, журнал, отчёты, ссылки из docs/."""
 
-    def apply(self):
-        root = self.project(fixture_status_dirs)
-        code, out = migrate(root, "--apply")
-        self.assertEqual(code, 0, out)
-        return root, out
-
     def test_apply_moves_and_fills_headers(self):
-        root, out = self.apply()
+        root, out = self.migrated_copy(fixture_status_dirs)
         self.assertIn(localized('Documents moved: 5', "Перенесено документов: 5"), out)
         self.assertIn(" -> ", "\n".join(status_lines(root)))
         plan = root / "workflow" / "plan" / "2026"
@@ -338,7 +386,7 @@ class StatusDirsTest(MigrateCase):
         self.assertFalse((root / "workflow" / "reports").exists())
 
     def test_journal_masterplan_and_migration_table(self):
-        root, out = self.apply()
+        root, out = self.migrated_copy(fixture_status_dirs)
         history = root / "workflow" / "history"
         self.assertTrue((history / "ЖУРНАЛ.md").is_file())
         self.assertTrue((history / "masterplan.md").is_file())
@@ -357,7 +405,7 @@ class StatusDirsTest(MigrateCase):
                                 "| Старый путь | Новый путь | ID |"), table)
 
     def test_links_rewritten_everywhere(self):
-        root, out = self.apply()
+        root, out = self.migrated_copy(fixture_status_dirs)
         self.assertIn(localized('Links rewritten:', "Ссылок переписано:"), out)
         docs = read(root / "docs" / "README.md")
         self.assertIn("../workflow/plan/", docs)
@@ -372,7 +420,7 @@ class StatusDirsTest(MigrateCase):
         self.assertIn("roadmap.md", report)
 
     def test_check_clean_with_baseline(self):
-        root, _ = self.apply()
+        root, _ = self.migrated_copy(fixture_status_dirs)
         code, out = support.check(root, "baseline")
         self.assertEqual(code, 0, out)
         code, out = support.check(root)
@@ -380,7 +428,7 @@ class StatusDirsTest(MigrateCase):
         self.assertIn(localized('in the baseline', "в базовой линии"), out)
 
     def test_check_without_baseline_only_outside_w1_w7(self):
-        root, _ = self.apply()
+        root, _ = self.migrated_copy(fixture_status_dirs)
         code, out = support.check(root, "--no-baseline")
         self.assertEqual(code, 1, out)
         for code_name in W_CODES:
@@ -390,7 +438,7 @@ class StatusDirsTest(MigrateCase):
         self.assertTrue(support.found(out, "W8"), out)
 
     def test_unrecognized_status_reported(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         w = support.w
         w(root / "workflow" / "current" / "a.md", "# A\n\n- Статус: in review\n")
         git_fixture(root)
@@ -402,7 +450,7 @@ class StatusDirsTest(MigrateCase):
             (root / "workflow" / "plan" / "2026").glob("pln-001-a.md"))))
 
     def test_already_correct_status_is_kept(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         support.w(root / "workflow" / "current" / "a.md",
                   "# A\n\n- Статус: отменён\n")
         git_fixture(root)
@@ -416,7 +464,7 @@ class YearDatesTest(MigrateCase):
     def test_migration_closure_limit_is_independent_of_local_migration_date(self):
         from lipi.migrate import MigrateError, build_plan
 
-        root = self.project(lambda r: None)
+        root = self.empty_project()
         wf = root / "workflow"
         path = wf / "completed" / "pln-009-plan.md"
         for field in ("Дата закрытия", "Дата обновления"):
@@ -435,7 +483,7 @@ class YearDatesTest(MigrateCase):
                     clock.now.assert_called_once_with(datetime.timezone.utc)
 
     def test_created_header_selects_year_before_git_date(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         source = root / "workflow" / "current" / "pln-009-old.md"
         support.w(source, "# Старый план\n\n- Дата создания: 2024-12-31\n"
                          "- Дата обновления: 2026-02-01\n- Статус: новый\n")
@@ -447,7 +495,7 @@ class YearDatesTest(MigrateCase):
         self.assertEqual(status_lines(root), [])
 
     def test_existing_closed_date_is_preserved(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         source = root / "workflow" / "completed" / "pln-009-old.md"
         support.w(source, "# План\n\n- Дата создания: 2024-01-01\n"
                          "- Дата обновления: 2026-01-01\n- Статус: завершён\n"
@@ -462,7 +510,7 @@ class YearDatesTest(MigrateCase):
             root / "workflow" / "plan" / "2024" / "pln-009-old.md"))
 
     def test_closed_date_uses_transition_and_survives_late_edits(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         source = root / "workflow" / "current" / "pln-009-old.md"
         support.w(source, "# План\n\n- Дата создания: 2024-01-01\n"
                          "- Дата обновления: 2024-01-01\n- Статус: новый\n")
@@ -485,7 +533,7 @@ class YearDatesTest(MigrateCase):
         self.assertIn(localized('Closed = 2025-02-03 (header (kept))', "Closed = 2025-02-03 (шапка (сохранена))"), out)
 
     def test_imported_status_uses_updated_without_guessing_git_closure(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         source = root / "workflow" / "completed" / "plan.md"
         support.w(source, "# План\n\n- Дата создания: 2024-01-01\n"
                          "- Дата обновления: 2025-02-03\n- Статус: Done\n")
@@ -500,7 +548,7 @@ class YearDatesTest(MigrateCase):
     def test_created_date_falls_back_to_migration_date_without_history(self):
         from unittest.mock import patch
         from lipi.migrate import build_plan
-        root = self.project(lambda r: None)
+        root = self.empty_project()
         wf = root / "workflow"
         support.w(wf / "current" / "pln-001-plan.md", "# План\n")
         with patch("lipi.migrate.commit_dates", return_value=(None, None)):
@@ -513,7 +561,7 @@ class YearDatesTest(MigrateCase):
     def test_invalid_closed_date_refuses_without_changes(self):
         for closed in ("2025-02-30", "2023-12-31", "9999-01-01"):
             with self.subTest(closed=closed):
-                root = self.project(lambda r: support.init(r), name=closed)
+                root = self.project(name=closed)
                 support.w(root / "workflow" / "completed" / "plan.md",
                           "# План\n\n- Дата создания: 2024-01-01\n"
                           "- Статус: завершён\n- Дата закрытия: %s\n" % closed)
@@ -529,14 +577,8 @@ class YearDatesTest(MigrateCase):
 class NumbersTest(MigrateCase):
     """Фикстура B: номер сохраняется, ветка 011-1 получает следующий свободный."""
 
-    def apply(self):
-        root = self.project(fixture_numbers)
-        code, out = migrate(root, "--apply")
-        self.assertEqual(code, 0, out)
-        return root, out
-
     def test_numbers_preserved_and_branch_next_free(self):
-        root, out = self.apply()
+        root, out = self.migrated_copy(fixture_numbers)
         plan = root / "workflow" / "plan" / "2026"
         self.assertTrue((plan / "pln-011-plan-roadmap.md").is_file())
         self.assertTrue((plan / "pln-013-refactor.md").is_file())
@@ -547,14 +589,14 @@ class NumbersTest(MigrateCase):
         self.assertFalse(support.found(check_out, "W2"), check_out)
 
     def test_dates_from_git_commits(self):
-        root, out = self.apply()
+        root, out = self.migrated_copy(fixture_numbers)
         plan = read(root / "workflow" / "plan" / "2026" / "pln-011-plan-roadmap.md")
         self.assertIn("- Created: 2026-01-01", plan)
         self.assertIn("- Updated: 2026-02-02", plan)
         self.assertIn(localized("taken from the file's commits", "из коммитов файла"), out)
 
     def test_status_words_and_types(self):
-        root, out = self.apply()
+        root, out = self.migrated_copy(fixture_numbers)
         ol = root / "workflow"
         self.assertIn("- Status: completed", read(next(ol.glob("plan/2026/*-plan-old.md"))))
         self.assertIn(localized('- Result: Not recorded', "- Result: не записан"), read(next(ol.glob("plan/2026/*-plan-old.md"))))
@@ -571,7 +613,7 @@ class NumberConflictTest(MigrateCase):
     """Конфликт сохранённого номера: один номер занят — второй получает следующий."""
 
     def test_conflict_gets_next_free(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         w = support.w
         w(root / "workflow" / "current" / "pln-005-a.md",
           "# A\n\n- Дата создания: 2026-01-01\n")
@@ -595,7 +637,7 @@ class OverridesTest(MigrateCase):
     """migrate.json: тип, статус и номер отдельных документов; ошибки — отказ."""
 
     def project_with(self, overrides, notes="# Заметки\n\n- Дата создания: 2026-01-01\n"):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         w = support.w
         w(root / "workflow" / "reports" / "notes.md", notes)
         w(root / "workflow" / "current" / "plain.md",
@@ -656,34 +698,15 @@ class OverridesTest(MigrateCase):
 class HeaderFormsTest(MigrateCase):
     """Даты и статус из шапки в разном написании; шапки нет — даты из коммитов."""
 
-    def apply(self):
-        root = self.project(lambda r: support.init(r))
-        w = support.w
-        w(root / "workflow" / "current" / "h1case.md",
-          "# В разном регистре\n\n- ДАТА СОЗДАНИЯ: 2026-01-01\n"
-          "- дата обновления: 2026-01-02\n- СТАТУС: В работе\n\n"
-          "## Зачем\n\nНужно.\n\n## Критерии завершения\n\nГотово.\n")
-        w(root / "workflow" / "current" / "noheader.md",
-          "Текст без шапки и заголовка.\n")
-        w(root / "workflow" / "current" / "date-only.md",
-          "# Только дата\n\n- Дата: 2026-01-07\n\nТекст.\n")
-        w(root / "workflow" / "current" / "back-dates.md",
-          "# Обратные даты\n\n- Дата создания: 2026-02-01\n"
-          "- Дата обновления: 2026-01-01\n")
-        git_fixture(root)
-        code, out = migrate(root, "--apply")
-        self.assertEqual(code, 0, out)
-        return root, out
-
     def test_header_in_any_case(self):
-        root, _ = self.apply()
+        root, _ = self.migrated_copy(fixture_header_forms)
         text = read(next((root / "workflow" / "plan" / "2026").glob("*-h1case.md")))
         self.assertIn("- Created: 2026-01-01", text)
         self.assertIn("- Updated: 2026-01-02", text)
         self.assertIn("- Status: in progress", text)
 
     def test_header_absent_dates_from_commit(self):
-        root, out = self.apply()
+        root, out = self.migrated_copy(fixture_header_forms)
         text = read(next((root / "workflow" / "plan" / "2026").glob("*-noheader.md")))
         self.assertIn("- Created: 2026-03-01", text)
         self.assertIn("- Updated: 2026-03-01", text)
@@ -691,20 +714,20 @@ class HeaderFormsTest(MigrateCase):
         self.assertIn(localized("taken from the file's commits", "из коммитов файла"), out)
 
     def test_single_date_used_for_both(self):
-        root, _ = self.apply()
+        root, _ = self.migrated_copy(fixture_header_forms)
         text = read(next((root / "workflow" / "plan" / "2026").glob("*-date-only.md")))
         self.assertIn("- Created: 2026-01-07", text)
         self.assertIn("- Updated: 2026-01-07", text)
 
     def test_update_before_created_is_leveled(self):
-        root, out = self.apply()
+        root, out = self.migrated_copy(fixture_header_forms)
         text = read(next((root / "workflow" / "plan" / "2026").glob("*-back-dates.md")))
         self.assertIn("- Created: 2026-02-01", text)
         self.assertIn("- Updated: 2026-02-01", text)
         self.assertIn(localized('was adjusted', "выровнена"), out)
 
     def test_nested_journal_name_is_normal_document(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         support.w(root / "workflow" / "current" / "journal.md",
                   "# Не журнал\n\n- Дата создания: 2026-01-01\n")
         git_fixture(root)
@@ -742,7 +765,7 @@ class LayoutTest(MigrateCase):
         self.assertEqual(code, 0, check_out)
 
     def test_document_folder_from_status_dir_moves_whole(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         w = support.w
         w(root / "workflow" / "current" / "aud-001-tema" / "aud-001-readme.md",
           "# Аудит\n\n- Дата создания: 2026-01-01\n\n## Выводы\n\nВсё.\n")
@@ -758,7 +781,7 @@ class LayoutTest(MigrateCase):
 
     def test_existing_result_is_kept(self):
         """Итог, уже записанный в шапке, не заменяется заглушкой."""
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         support.w(root / "workflow" / "completed" / "plan-done.md",
                   "# Сделанный\n\n- Дата создания: 2026-01-01\n- Статус: done\n"
                   "- Итог: сделано давно\n")
@@ -770,7 +793,7 @@ class LayoutTest(MigrateCase):
         self.assertNotIn(localized('Not recorded', "не записан"), text)
 
     def test_plain_subdirectory_is_not_document_folder(self):
-        root = self.project(lambda r: support.init(r))
+        root = self.project()
         support.w(root / "workflow" / "current" / "sub" / "deep.md",
                   "# Вложенный\n\n- Дата создания: 2026-01-01\n")
         support.w(root / "workflow" / "current" / "sub" / "attach.txt", "x\n")
@@ -804,7 +827,7 @@ class CatalogConfigTest(MigrateCase):
     """Каталог из lipi.json или явный; lipi.json обновляется только при отличии."""
 
     def test_explicit_catalog_without_config_creates_it(self):
-        root = self.project(lambda r: None)
+        root = self.empty_project()
         support.w(root / "materials" / "current" / "p.md",
                   "# План\n\n- Дата создания: 2026-01-01\n")
         support.git_init(root)
@@ -837,7 +860,7 @@ class CatalogConfigTest(MigrateCase):
                          "workflow")
 
     def test_different_catalog_updates_config(self):
-        root = self.project(lambda r: None)
+        root = self.empty_project()
         support.w(root / "lipi.json", '{"docs": "docs", "workflow": "workflow"}\n')
         support.w(root / "materials" / "current" / "p.md",
                   "# План\n\n- Дата создания: 2026-01-01\n")
