@@ -17,10 +17,10 @@ Total documents: 62.
 
 - [Plans](index/plans.md): 0
 - [Issues](index/issues.md): 6
-- [Discussions](index/discussions.md): 2
+- [Discussions](index/discussions.md): 1
 - [Decisions](index/decisions.md): 22
 - [Audits](index/audits.md): 0
 
 ## Closed work items
 
-- [2026](index/done/2026.md): 32
+- [2026](index/done/2026.md): 33
