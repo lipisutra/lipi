@@ -8,8 +8,10 @@ from unittest.mock import patch
 
 from tests import support
 
-from lipi.checker.config import load_config
+from lipi.checker.config import load_config, validate_config
 from lipi.checker.model import Project
+from lipi.i18n import use_language
+from lipi.slice_output import select_response
 from lipi.slice_query import build_slice
 
 
@@ -81,8 +83,14 @@ class SliceCovers(unittest.TestCase):
         self.assertEqual(code, expected, output)
         return json.loads(output) if fmt == 'json' else output
 
-    def sliced(self, query, **options):
-        return self.command('slice', query, **options)
+    def sliced(self, query):
+        # Fixtures change files and read scopes between queries. Rebuild the project each time.
+        with use_language('en'):
+            project = self.project()
+            self.assertEqual(validate_config(self.root, project.cfg), [])
+            response, code = build_slice(project, query)
+            self.assertEqual(code, 0, response)
+            return select_response(response, project.cfg['slice_budget'])
 
     def step(self, path, line, target, *, repo=None, target_repo=None, connected=True):
         result = {'path': path, 'line': line, 'target': target}
@@ -111,11 +119,11 @@ class SliceCovers(unittest.TestCase):
                 self.assertEqual(obey['covers'], expected)
                 self.assertEqual((obey['status'], obey['relation']), ('accepted', 'mark'))
                 if localized:
-                    self.assertEqual(self.sliced(query, language='ru'), result)
                     for language, line_label in (('en', 'line'), ('ru', 'строка')):
+                        self.assertEqual(self.command('slice', query, language=language), result)
                         suffix = ', %s 5' % line_label if anchor == 'indirect' else ''
                         explanation = ' (covers %s:%d → core::%s%s)' % (API, line, target, suffix)
-                        text = self.sliced(query, language=language, fmt='text')
+                        text = self.command('slice', query, language=language, fmt='text')
                         rule, = [row.strip() for row in text.splitlines()
                                  if row.strip().startswith('core::ADR-001 ')]
                         self.assertTrue(rule.endswith(explanation), text)
@@ -137,7 +145,7 @@ class SliceCovers(unittest.TestCase):
         self.assert_three_paths(targets, external=False)
 
         path = self.decision(self.root, 2, body='<!-- covers: docs/contract.md#request -->')
-        numbered = self.assert_obligations(self.sliced('ADR-002'),
+        numbered = self.assert_obligations(self.command('slice', 'ADR-002'),
                                             [(None, 'ADR-001'), (None, 'ADR-002')])
         self.assertEqual(numbered[None, 'ADR-001']['covers'], [
             self.step(path, 9, 'docs/contract.md#request', connected=False),
@@ -250,7 +258,7 @@ class SliceCovers(unittest.TestCase):
         self.assertEqual(only['covers'], [self.step(API, 5, notes + '#request', target_repo='core'),
                                          self.step(notes, 5, 'ADR-001', repo='core', target_repo='core')])
         self.assertEqual([row['repo'] for row in result['checks']['repos']], [None, 'core'])
-        self.assert_obligations(self.sliced(API + '#request'), [('core', 'ADR-001')])
+        self.assert_obligations(self.command('slice', API + '#request'), [('core', 'ADR-001')])
 
         self.connect('docs', 'decisions')
         with self.forbid_neighbor_reads(self.core / notes, third):
@@ -309,7 +317,7 @@ class SliceCovers(unittest.TestCase):
         self.assert_obligations(result, [])
         self.assertFalse(result['incomplete'])
         self.assertEqual(items(result, 'signals'), [])
-        self.assertTrue(items(self.sliced('core::' + API + '#request'), 'excerpt'))
+        self.assertTrue(items(self.command('slice', 'core::' + API + '#request'), 'excerpt'))
 
     def test_unavailable_neighbor_preserves_local_covers_even_with_t4_off(self):
         self.write_paths(external=True)
@@ -337,11 +345,11 @@ class SliceCovers(unittest.TestCase):
         self.assertTrue(items(external, 'excerpt'))
         self.assert_obligations(external, [])
         self.assert_obligations(self.sliced('core::ADR-001'), [])
-        self.assert_obligations(self.sliced('src/other.py'), [])
+        self.assert_obligations(self.command('slice', 'src/other.py'), [])
         self.assertNotIn(('core', 'ADR-001'), keys(self.command('map')['rows']))
 
         self.marker(API + '#request', 'core::' + API + '#request', 'core::ADR-001')
         self.assert_obligations(self.sliced('core::' + API + '#request'), [('core', 'ADR-001')])
-        code_only = self.assert_obligations(self.sliced('src/other.py'), [('core', 'ADR-001')])
+        code_only = self.assert_obligations(self.command('slice', 'src/other.py'), [('core', 'ADR-001')])
         self.assertNotIn('covers', code_only['core', 'ADR-001'])
         self.assertIn(('core', 'ADR-001'), keys(self.command('map')['rows']))

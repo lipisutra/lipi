@@ -78,6 +78,25 @@
       }
     },
     {
+      "head": "e1e340507a0791e353e242c1a951a096531e0679",
+      "id": "2daec31de4c654b74ccf69561229978070f845fd35e97feab7d1f27d519159e9",
+      "reason": "ISS-041 меняет только способ вызова в тестах. Три пути к ADR проверены с меткой и без неё. Смена read и page_dirs по-прежнему исключает закрытые цели, а переход к третьему репозиторию запрещён.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-24T17:19:31Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_slice_covers.py",
+        "sha256": "2f29462a7da09407520020a989c3f525217fb3a112190caf5bceb97e82710ecb"
+      },
+      "target": {
+        "anchor": "paths",
+        "kind": "anchor",
+        "path": "docs/ru/slice-covers.md",
+        "sha256": "993b4fad2a3f5193d4a686d93d81af34a4181d72fe4471a7df4922c65d8cc1c1"
+      }
+    },
+    {
       "head": "a160e65e5134d2b1a3a87d75fe3c87126e878978",
       "id": "2f60a95ab6837fe432747b6ba1bcb87cffa24cec088dd21b0c158a0176538d25",
       "reason": "Новая ветка форматирования применяется только к блоку evidence, который формируется для карточек решений и обсуждений. В диффе сохраняются прежний порядок блоков, сокращение уникальных якорей и вывод причин и ролей связанных мест.",
@@ -360,6 +379,25 @@
         "kind": "anchor",
         "path": "docs/ru/slice.md",
         "sha256": "eb2a998eff854a3e0d1e663e25e517b950cc6d5ece1c02b92a0046d46736e938"
+      }
+    },
+    {
+      "head": "e1e340507a0791e353e242c1a951a096531e0679",
+      "id": "c4b5377c7141b1b7e4a416c9014cbca65ae5a4a7cfe0f194b9aa57b74bff6542",
+      "reason": "В ISS-041 сохранились проверки текста и JSON через CLI на двух языках для всех трёх форм covers. В контрольном прогоне все 45 результатов внутри процесса совпали с JSON CLI, включая владельцев и строки пути.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-24T17:19:46Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_slice_covers.py",
+        "sha256": "2f29462a7da09407520020a989c3f525217fb3a112190caf5bceb97e82710ecb"
+      },
+      "target": {
+        "anchor": "output",
+        "kind": "anchor",
+        "path": "docs/ru/slice-covers.md",
+        "sha256": "ab915e7d09ecda501d34fc645147d0387ce0deea54e621db22111b6ff6b9725c"
       }
     },
     {
