@@ -2,7 +2,7 @@
 
 - Created: 2026-12-24
 - Updated: 2026-12-24
-- Status: open
+- Status: in progress
 - Kind: bug
 
 ## Observation
