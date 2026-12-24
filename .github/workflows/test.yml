@@ -34,35 +34,55 @@ jobs:
         run: |
           git config --global user.name "lipi-tests"
           git config --global user.email "lipi-tests@example.com"
-      - name: Версия, CHANGELOG и lock
-        if: matrix.os == 'ubuntu-latest'
-        run: python -m unittest -v tests.test_release
-      - name: Обязательные проверки Windows — CRLF и пути подключений
-        if: runner.os == 'Windows'
+      # В полной матрице эти тесты уже входят в discover.
+      - name: Быстрые проверки Windows — CRLF и пути подключений
+        if: runner.os == 'Windows' && github.event_name != 'workflow_dispatch' && !inputs.full_suite
         run: python -m unittest -v tests.test_portability
-      - name: Полный функциональный набор
-        id: full
+      - name: Полный набор на английском
         if: github.event_name == 'workflow_dispatch' || inputs.full_suite
-        continue-on-error: ${{ runner.os == 'Windows' }} # ISS-033
         env:
           LIPI_TEST_TIMING: ${{ matrix.os == 'ubuntu-24.04' && '1' || '0' }}
         run: python -m unittest discover -s tests
-      - name: Результат полного набора Windows
-        if: always() && runner.os == 'Windows' && (github.event_name == 'workflow_dispatch' || inputs.full_suite)
-        shell: pwsh
-        run: |
-          "Full Windows suite: ${{ steps.full.outcome }}. [ISS-033](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/workflow/issue/2026/iss-033-vosstanovit-obyazatelnyy-polnyy-progon-na-windows.md)" >> $env:GITHUB_STEP_SUMMARY
-      - name: Установка пакета и smoke из установленного пакета
+      - name: Версия и локализация
         if: matrix.os == 'ubuntu-latest'
+        env:
+          FULL: ${{ github.event_name == 'workflow_dispatch' || inputs.full_suite }}
         run: |
-          repo="$(pwd)"
-          python -m pip install --quiet .
-          tmp="$(mktemp -d)"
+          messages=(tests.test_cli.TestConfig.test_string_limit tests.test_cli.TestCli.test_update_is_unknown)
+          if [[ "$FULL" != true ]]; then
+            python -m unittest tests.test_release tests.test_interface_language \
+              tests.test_init.LocalizedTemplatesTest "${messages[@]}"
+          fi
+
+          export GIT_CONFIG_GLOBAL="$HOME/.gitconfig"
+          export HOME="$RUNNER_TEMP/lipi-ru"
+          python src/lipi/cli.py lang ru
+          if [[ "$FULL" == true ]]; then
+            # Сравниваем со всем предыдущим выпуском, даже если последний коммит менял только дату.
+            base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' HEAD^ 2>/dev/null || true)
+            if [[ -z "$base" ]] || ! git diff --quiet "$base" HEAD -- src/lipi/i18n.py; then
+              python -m unittest discover -s tests
+              exit 0
+            fi
+          fi
+          python -m unittest "${messages[@]}"
+      - name: Чистая установка из тега выпуска
+        if: matrix.os == 'ubuntu-latest' && inputs.full_suite && github.ref_type == 'tag'
+        run: |
+          set -o pipefail
+          tmp=$(mktemp -d)
+          mkdir "$tmp/source" "$tmp/project"
+          git archive "$GITHUB_SHA" | tar -x -C "$tmp/source"
+          python -m venv "$tmp/venv"
+          export PATH="$tmp/venv/bin:$PATH"
+          unset PYTHONPATH
           cd "$tmp"
+          python -m pip install --quiet "$tmp/source"
+          python "$GITHUB_WORKSPACE/tests/check_package.py" --source "$tmp/source"
+          cd "$tmp/project"
           lipi init .
           lipi check
-          # lipi сам — как любой проект, из установленного пакета
-          cd "$repo"
+          cd "$GITHUB_WORKSPACE"
           lipi check --audit
       - name: Чекер по самому lipi
         run: python src/lipi/check.py --audit
@@ -87,12 +107,15 @@ jobs:
         run: |
           git config --global user.name "lipi-tests"
           git config --global user.email "lipi-tests@example.com"
-      - name: Тесты
-        run: /usr/local/bin/python3.9 -m unittest discover -s tests
+      - name: Совместимость macOS — запуск CLI, CRLF и пути подключений
+        run: >-
+          /usr/local/bin/python3.9 -m unittest -v tests.test_portability
+          tests.test_cli.TestCli.test_init_and_check_in_cwd
       - name: Чекер по самому lipi
         run: /usr/local/bin/python3.9 src/lipi/check.py --audit
 
   test-windows-39:
+    if: github.event_name == 'workflow_dispatch' || inputs.full_suite
     # Для Windows setup-python сборок Python 3.9 не даёт вовсе: ставим
     # установщиком с python.org (последняя версия 3.9 с бинарниками для
     # Windows — 3.9.13).
@@ -111,17 +134,9 @@ jobs:
         run: |
           git config --global user.name "lipi-tests"
           git config --global user.email "lipi-tests@example.com"
-      - name: Обязательные проверки Windows — CRLF и пути подключений
-        run: C:\Python39\python.exe -m unittest -v tests.test_portability
-      - name: Полный функциональный набор
-        id: full
-        if: github.event_name == 'workflow_dispatch' || inputs.full_suite
-        continue-on-error: true # ISS-033
-        run: C:\Python39\python.exe -m unittest discover -s tests
-      - name: Результат полного набора Windows
-        if: always() && (github.event_name == 'workflow_dispatch' || inputs.full_suite)
-        shell: pwsh
-        run: |
-          "Full Windows suite: ${{ steps.full.outcome }}. [ISS-033](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/workflow/issue/2026/iss-033-vosstanovit-obyazatelnyy-polnyy-progon-na-windows.md)" >> $env:GITHUB_STEP_SUMMARY
+      - name: Совместимость Windows — запуск CLI, кодировка, CRLF и пути подключений
+        run: >-
+          C:\Python39\python.exe -m unittest -v tests.test_portability
+          tests.test_cli.TestCli.test_init_and_check_in_cwd tests.test_cli.TestWindowsEncoding
       - name: Чекер по самому lipi
         run: C:\Python39\python.exe src\lipi\check.py --audit

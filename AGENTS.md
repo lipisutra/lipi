@@ -28,16 +28,25 @@ only when they explicitly accept the result.
   A regression test that checks that case against output captured from the tag is sufficient.
 - Create temporary test projects outside the clone. After the check, remove the files
   you created for the experiment and use `git worktree remove` for any worktree you created.
-- Before tagging a release, run `lipi check`, `lipi audit`, and
-  `python3 -m unittest tests.test_release`. Run the full local suite
-  (`python3 -m unittest discover -s tests`) only when the user explicitly asks for it,
-  including before a release. Run it first in English, then in Russian, on the same tree,
-  one test group at a time. The result still counts after changes limited to the release
-  date, work item statuses or results, or the generated workflow index.
-- GitHub Actions runs the full suite when a version tag (`vX.Y.Z`) is pushed or the
-  user requests a manual run. Branch pushes, pull requests, and the moving major tag
-  (`v1`) get quick checks. Wait for the version tag’s required checks before moving
-  the major tag and publishing. See the [release procedure](.agents/README.md#release).
+- For localization changes, run
+  `python3 -m unittest tests.test_interface_language tests.test_init.LocalizedTemplatesTest`.
+  Those tests exercise both languages. Check the affected messages in both languages too.
+- Before tagging, run `lipi check`, `lipi audit` and `python3 -m unittest tests.test_release`.
+  Run the full local suite (`python3 -m unittest discover -s tests`) only on explicit
+  request or to replace a required CI job lost to an infrastructure failure.
+  Use English by default. Changes to the localization mechanism (`src/lipi/i18n.py`)
+  also need one full Russian run on current Python. Count a successful CI run.
+  Use isolated profiles so tests leave the user's language setting intact.
+  Results still count after changes limited to the release date, work item statuses
+  or results, or the generated workflow index.
+- Branches, pull requests and `v1` get quick checks. Pushing `vX.Y.Z` starts the
+  [release matrix](.agents/README.md#release). Start CI manually only on explicit request.
+  Independent platforms and Python versions can run in parallel in isolated environments.
+  Run the timing checks only on their designated runner.
+- If infrastructure prevents a required job from running, repeat only that job on
+  the same tag, OS and Python series. Record the failure and replacement result.
+  A failing test requires investigation. Wait for all required checks before
+  publishing or moving the major tag.
 
 Occasionally look back at how a task went. If a step wasted time or a check missed a
 problem, tell the user what happened and discuss one concrete improvement before adopting it.

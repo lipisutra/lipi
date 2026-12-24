@@ -71,7 +71,11 @@ Follow the [workflow instructions](https://github.com/lipisutra/lipi/blob/master
 
 See [Verification and reflection in the repository’s AGENTS.md](https://github.com/lipisutra/lipi/blob/master/AGENTS.md#verification-and-reflection).
 
-After a clean pipx install, run [tests/check_package.py](https://github.com/lipisutra/lipi/blob/master/tests/check_package.py) with the installed environment's Python. Pass `--source` pointing to a snapshot of the same revision. Run outside the checkout and snapshot with `PYTHONPATH` unset. The test checks installed documentation and `lipi guide` against the snapshot and imports modules from the installation.
+The release workflow checks one clean installation from the tag on Ubuntu.
+To reproduce it, run [tests/check_package.py](https://github.com/lipisutra/lipi/blob/master/tests/check_package.py)
+with the installed environment's Python and `--source` pointing to a snapshot
+of the same revision. Run outside the checkout and snapshot with `PYTHONPATH` unset.
+The test checks installed documentation and `lipi guide` against the snapshot.
 
 Commit or publish when the user authorizes it.
 
@@ -101,17 +105,21 @@ Bump the version on the first task in a release that changes behavior. Include t
    git push origin vX.Y.Z
    ```
 
-4. Pushing `vX.Y.Z` starts the full GitHub Actions matrix automatically. Wait for
-   the tag's required checks. The full suite must pass on Ubuntu and macOS. On
-   Windows, the CRLF and repository path checks must pass on Python 3.9 and 3.x.
-   Until [ISS-033](https://github.com/lipisutra/lipi/blob/master/workflow/issue/2026/iss-033-vosstanovit-obyazatelnyy-polnyy-progon-na-windows.md)
-   closes, the job summary reports the full Windows results for reference.
-   The two-second CLI budget runs on Ubuntu 24.04 with Python 3.9.
+4. Pushing `vX.Y.Z` starts the required GitHub Actions jobs in parallel.
+   - Run the full suite in English on Ubuntu (3.9 and current Python),
+     macOS and Windows (current Python). Only Ubuntu 24.04 on Python 3.9
+     enforces the two-second CLI budget.
+   - On macOS and Windows with Python 3.9, check CLI startup, line endings
+     and repository paths. Windows also checks console encoding.
+   - On Ubuntu with current Python, check the installed package once and
+     test Russian messages. Run the full Russian suite there when
+     `src/lipi/i18n.py` changed since the previous release or there is no
+     reference tag. Every job audits the project.
 
-   Branch pushes, pull requests, and updates to `v1` run quick checks covering the
-   release metadata, package installation, project audit, and Windows portability.
-   For a full run on request, select **Actions → test → Run workflow** or run
-   `gh workflow run test.yml --ref <branch-or-tag>`.
+   Branch pushes, pull requests and updates to `v1` run quick checks for
+   release metadata, localization, Windows portability and project audit.
+   Follow the [verification rules](https://github.com/lipisutra/lipi/blob/master/AGENTS.md#verification-and-reflection)
+   for infrastructure failures and manual runs.
 5. Once the required checks pass, move the major tag to the same commit, push it,
    and publish the GitHub release.
 

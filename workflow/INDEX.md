@@ -13,10 +13,10 @@ No work items.
 
 ## All documents
 
-Total documents: 59.
+Total documents: 60.
 
 - [Plans](index/plans.md): 0
-- [Issues](index/issues.md): 6
+- [Issues](index/issues.md): 7
 - [Discussions](index/discussions.md): 2
 - [Decisions](index/decisions.md): 22
 - [Audits](index/audits.md): 0
