@@ -16,11 +16,11 @@ No work items.
 Total documents: 62.
 
 - [Plans](index/plans.md): 0
-- [Issues](index/issues.md): 4
+- [Issues](index/issues.md): 3
 - [Discussions](index/discussions.md): 1
 - [Decisions](index/decisions.md): 22
 - [Audits](index/audits.md): 0
 
 ## Closed work items
 
-- [2026](index/done/2026.md): 35
+- [2026](index/done/2026.md): 36
