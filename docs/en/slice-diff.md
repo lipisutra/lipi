@@ -13,6 +13,11 @@ lipi slice --staged
 
 Choose one source from a target, `--diff <base>`, and `--staged`. With one Git revision as its base, `--diff` examines both staged and unstaged changes to tracked files in the working tree. Stage untracked files to include them. `--staged` compares the index with HEAD, or with the empty tree before the first commit. In this mode, changed contracts and their wording come from HEAD and the index.
 
+For each selected local document, `--staged` reads `covers` and section
+boundaries from the full page in the Git index, even when only code changed.
+`--diff <base>` reads them from the working tree. Connected repositories
+always supply their working copies.
+
 Reading a diff leaves files and the index untouched and does not run project checks. The code scan excludes Markdown, binary files, oversized files, documentation, workflow and decision directories, and files excluded by the trace marker scan. A pure rename with no line edits adds no targets.
 
 For Markdown files eligible as marker targets, added lines belong to anchor regions in the new page and deleted lines to regions in the old page. The boundaries are the same as for [A4](codes.md#a4). For example, editing a subheading affects its enclosing marked section, and editing a table header affects each marked row in the table.
@@ -30,6 +35,13 @@ The code and test blocks list other locations marked for the affected targets
 and include a changed declaration if it links to a changed contract. Each
 shared concept, decision, or location appears once. The [repository connection
 rules](slice.md#repos) govern external targets and consumers.
+
+If you stage a change from `covers: ADR-001` to `covers: ADR-002` and
+then undo it in your editor, the staged slice still shows ADR-002 in
+both After and Rules and decisions to follow. A removed link can appear
+in Before. It no longer contributes a decision. If a changed marker
+points to a work item, the same rule applies to `covers` in the
+documents linked directly from that item.
 
 Code-only diffs with multiple targets list matching targets after `via`
 in `entry`, `code`, and `tests`. Locations linked to changed contracts
@@ -91,6 +103,10 @@ contains the counts `before` and `after`. A side can be an empty string if
 its lines were all cut. When the budget drops entire sections,
 `checks.diff.sections_omitted` counts them. Either kind of truncation sets
 `incomplete: true`.
+
+For a T3 signal on a `covers` link in `--staged`, `line` is the one-based
+line number of the link in the indexed file. It counts from the start
+of the file even when the excerpt shows only part of the section.
 
 A location's `reasons` identify the target and why it appears: `contract-change`
 for an edited section, `target-removed` for a deleted target, `decision-number`

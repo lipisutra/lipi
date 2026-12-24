@@ -1,5 +1,16 @@
 # lipi releases
 
+## 1.6.0 — Unreleased
+
+- `lipi slice --staged` reads local `covers` from the Git index. Editing
+  a section after staging it no longer changes the decisions shown for
+  those links or the line numbers of their T3 signals.
+
+### Upgrading your project for 1.6.0
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates are unchanged. You can skip `lipi init`.
+
 ## 1.5.1 — 2026-12-09
 
 - A discussion slice shows its recorded `Result` directly below the status,

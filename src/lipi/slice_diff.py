@@ -4,12 +4,13 @@ import os
 import re
 import subprocess
 from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 
 from .i18n import tr
 from .checker.conventions import MAX_CODE_FILE
 from .checker.marks import physical_lines, trace_groups
-from .checker.model import is_within
+from .checker.model import Page, is_within
 from .checker.targets import decision_path_id, target_excluded
 from .slice_diff_sections import local_section_address, section_changes
 
@@ -17,10 +18,10 @@ HUNK = re.compile(rb'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@', re.M)
 REGULAR_MODES = (b'100644', b'100755')
 
 
-def _git(root, *args):
+def _git(root, *args, data=None):
     try:
         result = subprocess.run(['git', '-C', str(root), *args],
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
     except OSError as error:
         raise ValueError(tr('slice.git.unavailable') % error) from error
@@ -95,7 +96,7 @@ def _text(data, *, markdown=False):
     except UnicodeDecodeError:
         return None
     if markdown:
-        text = text.replace('\r\n', '\n')
+        return text.replace('\r\n', '\n')
     return physical_lines(text)
 
 
@@ -128,11 +129,13 @@ def _document_allowed(pr, path):
 
 def _document_snapshot(pr, relative, oid, mode, working=False):
     if mode not in REGULAR_MODES or Path(relative).suffix.lower() != '.md':
-        return None, []
+        return None, None
     if not _document_allowed(pr, pr.lexical_path(relative)):
-        return None, []
-    rows = _snapshot(pr, relative, oid, mode, working=working, markdown=True)
-    return (relative, rows) if rows is not None else (None, [])
+        return None, None
+    text = _snapshot(pr, relative, oid, mode, working=working, markdown=True)
+    if text is None:
+        return None, None
+    return relative, Page(pr.root / relative, text)
 
 
 def _collect_documents(pr, result, record, hunks, staged):
@@ -142,6 +145,8 @@ def _collect_documents(pr, result, record, hunks, staged):
     if old is None and new is None:
         return {}, {}
     sections, outside, old_anchors, new_anchors = section_changes(old, before, new, after, hunks)
+    if staged and new is not None:
+        result.setdefault('staged_pages', {})[new] = after
     result.setdefault('sections', {}).update(sections)
     result['unanchored'] = result.get('unanchored', 0) + outside
     paths = result.setdefault('document_paths', set())
@@ -150,6 +155,63 @@ def _collect_documents(pr, result, record, hunks, staged):
         {old: old_anchors} if old is not None else {},
         {new: new_anchors} if new is not None else {},
     )
+
+
+def _indexed_pages(pr, paths):
+    """Batch-read selected Markdown files outside the patch from index stage 0."""
+    if not paths:
+        return
+    entries = []
+    raw = _git(pr.root, 'ls-files', '--stage', '-z', '--', ':(icase,glob)**/*.md')
+    for row in raw.split(b'\0'):
+        fields, _, name = row.partition(b'\t')
+        path = os.fsdecode(name)
+        if path not in paths:
+            continue
+        mode, oid, stage = fields.split()
+        if stage == b'0' and mode in REGULAR_MODES and _document_allowed(pr, pr.root / path):
+            entries.append((path, oid))
+    if not entries:
+        return
+    # Use object IDs, so even a filename containing LF cannot split a request.
+    request = b''.join(oid + b'\n' for _, oid in entries)
+    blobs = BytesIO(_git(pr.root, 'cat-file', '--batch', data=request))
+    for path, oid in entries:
+        header = blobs.readline().split()
+        if len(header) != 3 or header[:2] != [oid, b'blob']:
+            raise ValueError(tr('slice.git.incomplete_diff'))
+        data = blobs.read(int(header[2]))
+        if blobs.read(1) != b'\n':
+            raise ValueError(tr('slice.git.incomplete_diff'))
+        text = _text(data, markdown=True)
+        if text is not None:
+            yield path, Page(pr.root / path, text)
+
+
+# @trace docs/ru/slice-diff.md#selection
+def staged_cover_sources(index, diff, targets):
+    """Use full index pages for local covers, including anchors lost in the editor."""
+    pages = diff.get('staged_pages', {}).copy()
+    sources, paths = {}, set()
+    for aid in targets:
+        node = index.nodes.get(aid)
+        if node is None:
+            continue
+        if node.get('repo') is not None:
+            sources[aid] = node
+        else:
+            paths.add(index.pr.rel(node['page'].path))
+    pages.update(_indexed_pages(index.pr, paths - pages.keys()))
+    for path, page in pages.items():
+        page_id = index.page_ids.get(page.path)
+        if page_id in targets:
+            sources[page_id] = dict(index.nodes[page_id], page=page)
+        duplicates = {anchor for _, anchor in page.dup}
+        for line, anchor in page.anchor_order:
+            aid = path + '#' + anchor
+            if aid in targets and anchor not in duplicates:
+                sources[aid] = {'kind': 'section', 'page': page, 'line': line}
+    return sources
 
 
 def _snapshot_mark(index, document_paths, snapshot):

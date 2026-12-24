@@ -236,6 +236,127 @@ class SliceChangedContracts(unittest.TestCase):
         self.assertEqual(titles, {item["target"]: item["title"] for item in self.items(indexed, "concepts")})
         self.assertEqual(result["checks"]["diff"]["unmarked"], indexed["checks"]["diff"]["unmarked"])
 
+    def covers_decisions(self, statuses=("accepted", "accepted")):
+        support.set_config(self.root, workflow=None, decisions="decisions")
+        for number, status in enumerate(statuses, 1):
+            self.write(f"decisions/adr-{number:03d}-rule.md",
+                       f"# Export rule {number}\n\n- Status: {status}\n")
+
+    def assert_covers_diff(self, args, *, before=None, after=None, obey=(), t3=()):
+        with self.subTest(args=args, format="json"):
+            result = self.run_slice(*args)
+            sections = result["checks"]["diff"].get("sections", [])
+            expected = [] if before is None and after is None else [(ROW, before, after)]
+            self.assertEqual([(row["target"], row["before"], row["after"]) for row in sections], expected)
+            self.assertEqual([item["target"] for item in self.items(result, "obey")], list(obey))
+            self.assertEqual([(item["target"], item["path"], item["line"])
+                              for item in self.items(result, "signals") if item["code"] == "T3"], list(t3))
+
+        for language, obey_label, before_label, after_label in (
+            ("en", "Rules and decisions to follow", "Before", "After"),
+            ("ru", "Соблюдать", "До", "После"),
+        ):
+            with self.subTest(args=args, language=language, format="text"):
+                result = self.output(language, *args)
+                for label, excerpt in ((before_label, before), (after_label, after)):
+                    if excerpt is not None:
+                        block = ["    " + label, *("      " + row for row in excerpt.splitlines())]
+                        self.assertIn("\n".join(block), result)
+                self.assertEqual(obey_label in result.splitlines(), bool(obey), result)
+                rows = []
+                for line in result.partition(f"\n{obey_label}\n")[2].splitlines():
+                    if not line.startswith("  "):
+                        break
+                    rows.append(line.split()[0])
+                self.assertEqual(rows, list(obey))
+                signals = [line for line in result.splitlines() if line.lstrip().startswith("! T3 ")]
+                self.assertEqual(len(signals), len(t3), result)
+                for line, (target, path, number) in zip(signals, t3):
+                    self.assertIn(f"! T3  {path}:{number} — ", line)
+                    self.assertIn(target, line)
+
+    def test_staged_covers_replacement_survives_a_dirty_worktree(self):
+        self.covers_decisions()
+        before = BEFORE + "\n\n<!-- covers: ADR-001 -->"
+        after = BEFORE + "\n\n<!-- covers: ADR-002 -->"
+        self.contract(before)
+        self.baseline()
+        self.contract(after)
+        self.stage(DOC)
+        self.assert_covers_diff(("--staged",), before=before, after=after, obey=("ADR-002",))
+
+        working = AFTER + "\n\n<!-- covers: ADR-001 -->"
+        self.contract(working)
+        self.assert_covers_diff(("--staged",), before=before, after=after, obey=("ADR-002",))
+        self.assert_covers_diff(("--diff", "HEAD"), before=before, after=working, obey=("ADR-001",))
+
+    def test_staged_covers_exclude_an_editor_addition_and_a_staged_removal(self):
+        self.covers_decisions()
+        self.baseline()
+        self.contract(AFTER)
+        self.stage(DOC)
+        working = AFTER + "\n\n<!-- covers: ADR-001 -->"
+        self.contract(working)
+        with self.subTest(covers="editor addition"):
+            self.assert_covers_diff(("--staged",), before=BEFORE, after=AFTER)
+
+        code, out = support.commit(self.root, "add decision link")
+        self.assertEqual(code, 0, out)
+        self.contract(AFTER)
+        self.stage(DOC)
+        self.contract(working)
+        with self.subTest(covers="index removal"):
+            self.assert_covers_diff(("--staged",), before=working, after=AFTER)
+
+    def test_staged_covers_survive_a_renamed_or_removed_worktree_anchor(self):
+        self.covers_decisions()
+        intro = INTRO + '\n\n## Name <a id="name"></a>\n\n<!-- covers: ADR-002 -->'
+        self.contract(BEFORE, intro=intro)
+        self.baseline()
+        after = AFTER + "\n\n<!-- covers: ADR-001 -->"
+        self.contract(after, intro=intro)
+        self.stage(DOC)
+        for heading in ('## Record <a id="record"></a>', "## Row"):
+            with self.subTest(worktree_heading=heading):
+                self.contract(after.replace('## Row <a id="row"></a>', heading), intro=intro)
+                self.assert_covers_diff(("--staged",), before=BEFORE, after=after, obey=("ADR-001",))
+
+    def test_staged_code_change_uses_covers_in_an_unchanged_index_document(self):
+        self.covers_decisions()
+        self.contract(BEFORE + "\n\n<!-- covers: ADR-001 -->")
+        self.mark(WRITER, "write_row", ROW)
+        self.baseline()
+        support.sub(self.root / WRITER, "return 0", "return 1")
+        self.stage(WRITER)
+        self.contract(BEFORE + "\n\n<!-- covers: ADR-002 -->")
+        self.assert_covers_diff(("--staged",), obey=("ADR-001",))
+
+    def test_staged_work_item_uses_index_covers_for_its_direct_goals(self):
+        self.covers_decisions()
+        support.set_config(self.root, workflow="workflow")
+        self.write("workflow/issue/2026/iss-001-export.md",
+                   "# Export\n\n- Status: open\n\n[Row](../../../docs/export.md#row)\n"
+                   "[Format](../../../docs/format.md#format)\n")
+        self.contract(BEFORE + "\n\n<!-- covers: ADR-001 -->")
+        self.write("docs/format.md", '# Format <a id="format"></a>\n<!-- covers: ADR-002 -->\n')
+        self.mark(WRITER, "write_row", "ISS-001")
+        self.baseline()
+        support.sub(self.root / WRITER, "return 0", "return 1")
+        self.stage(WRITER)
+        self.contract(BEFORE)
+        support.sub(self.root / "docs/format.md", "ADR-002", "ADR-001")
+        self.assert_covers_diff(("--staged",), obey=("ADR-001", "ADR-002"))
+
+    def test_staged_first_commit_reports_t3_at_the_index_line(self):
+        self.covers_decisions(("accepted", "rejected"))
+        support.git_init(self.root)
+        after = AFTER + "\n\n<!-- covers: ADR-001, ADR-002 -->"
+        self.contract(after)
+        self.stage(".")
+        self.contract(after, intro=INTRO + "\n\nDraft paragraph.")
+        self.assert_covers_diff(("--staged",), after=after, obey=("ADR-001",),
+                                t3=(("ADR-002", DOC, 9),))
+
     def test_removed_anchor_distinguishes_remaining_and_removed_markers(self):
         self.mark(WRITER, "write_row", ROW)
         self.mark(READER_TEST, "test_read_row", ROW)

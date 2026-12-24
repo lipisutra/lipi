@@ -3,7 +3,8 @@
 from pathlib import Path
 from urllib.parse import unquote
 
-from .checker.model import Page, anchor_region, is_within
+from .checker.marks import physical_lines
+from .checker.model import anchor_region, is_within
 
 
 def local_section_address(pr, token):
@@ -20,11 +21,9 @@ def local_section_address(pr, token):
     return None
 
 
-def _regions(path, rows):
-    if path is None or not rows:
+def _regions(page):
+    if page is None:
         return {}
-    # Page splits on LF. Keep a final blank physical row if the snapshot has one.
-    page = Page(path, '\n'.join(rows) + '\n')
     duplicates = {anchor for _, anchor in page.dup}
     return {anchor: anchor_region(page, line)
             for line, anchor in page.anchor_order if anchor and anchor not in duplicates}
@@ -44,17 +43,18 @@ def _touched(regions, changes):
     return touched, outside
 
 
-def _excerpts(path, rows, regions, touched):
-    return {path.as_posix() + '#' + anchor: [rows[line - 1] for line in regions[anchor]]
+def _excerpts(path, page, regions, touched):
+    if page is None:
+        return {}
+    rows = physical_lines(page.text)
+    return {path + '#' + anchor: [rows[line - 1] for line in regions[anchor]]
             for anchor in touched & regions.keys()}
 
 
 # @trace docs/ru/slice-diff.md#selection
 def section_changes(old_path, before, new_path, after, hunks):
     """Return excerpts, the unanchored count, and valid anchors on both Git sides."""
-    old_path = Path(old_path) if old_path is not None else None
-    new_path = Path(new_path) if new_path is not None else None
-    old_regions, new_regions = _regions(old_path, before), _regions(new_path, after)
+    old_regions, new_regions = _regions(before), _regions(after)
     old_changes = [range(old, old + (removed if old_path is not None else 0))
                    for old, removed, _, _ in hunks]
     new_changes = [range(new, new + (added if new_path is not None else 0))

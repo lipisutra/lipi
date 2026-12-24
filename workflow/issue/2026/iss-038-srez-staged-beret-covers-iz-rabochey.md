@@ -2,7 +2,9 @@
 
 - Created: 2026-12-24
 - Updated: 2026-12-24
-- Status: in progress
+- Status: closed
+- Closed: 2026-12-24
+- Result: `slice --staged` берёт местные `covers`, границы разделов и строки T3 из индекса Git, включая страницы без подготовленных правок.
 - Kind: bug
 
 ## Observation

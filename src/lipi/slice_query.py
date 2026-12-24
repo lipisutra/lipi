@@ -89,7 +89,7 @@ def _status(index, target, place=None, own=False, relation='mark'):
 
 
 def _covers(index, target):
-    page = target.get('page')
+    page = target.get('page') if target else None
     if page is None:
         return []
     allowed = (set(anchor_region(page, target['line']))
@@ -325,7 +325,8 @@ def _seeds_for_target(index, aid):
     return {aid}
 
 
-def _work_obligations(index, work):
+# @trace docs/ru/slice-diff.md#response
+def _work_obligations(index, work, cover_source):
     """Обязательства прямых целей работы; места их кода не раскрываются."""
     related, via, refinements, signals = {}, {}, set(), []
     for goal in sorted(index.outgoing.get(work, ()), key=document_order):
@@ -335,7 +336,7 @@ def _work_obligations(index, work):
         # Прямо названное решение или правило также нужно соблюдать.
         found.setdefault(goal, 'link')
         signals.extend(_link_status(index, index.nodes[goal]))
-        for covered, place in _covers(index, index.nodes[goal]):
+        for covered, place in _covers(index, cover_source(goal)):
             signals.extend(_status(index, covered, place))
             if index.nodes[covered]['kind'] == 'decision':
                 found.setdefault(covered, 'mark')
@@ -444,20 +445,31 @@ def _build_slice(index, target, depth, layers, diff=None, role=None):
         if index.nodes[item]['kind'] == 'decision':
             related.setdefault(item, 'mark')
     own_decisions = {own_work} if own_work and index.nodes[own_work]['kind'] == 'decision' else set()
+    # @trace docs/ru/slice-diff.md#selection
+    works = {aid} if kind == 'work' else {
+        item for item in seeds if kind == 'diff' and index.nodes[item]['kind'] == 'work'}
+    cover_source = index.nodes.get
     if kind == 'diff':
         own_decisions.update(item for item in seeds if index.nodes[item]['kind'] == 'decision')
         for item in sorted(seeds, key=document_order):
             signals.extend(_link_status(index, index.nodes[item]))
-            for covered, place in _covers(index, index.nodes[item]):
+        cover_targets = seeds
+        if target['_base'] is None:
+            from .slice_diff import staged_cover_sources
+            # An indexed section can already be gone from the working tree.
+            cover_targets = seeds | {item for item, sides in diff.get('sections', {}).items()
+                                     if sides['after'] is not None}
+            goals = {goal for work in works for goal in index.outgoing.get(work, ())}
+            cover_source = staged_cover_sources(index, diff, cover_targets | goals).get
+        for item in sorted(cover_targets, key=document_order):
+            for covered, place in _covers(index, cover_source(item)):
                 signals.extend(_status(index, covered, place))
                 if index.nodes[covered]['kind'] == 'decision':
                     related.setdefault(covered, 'mark')
     refinement_targets = _with_refinements(index, related, own_decisions)
     via = {item: {aid} for item in related} if kind == 'work' else {}
-    works = {aid} if kind == 'work' else {
-        item for item in seeds if kind == 'diff' and index.nodes[item]['kind'] == 'work'}
     for work in sorted(works, key=document_order):
-        found, origins, refinements, statuses = _work_obligations(index, work)
+        found, origins, refinements, statuses = _work_obligations(index, work, cover_source)
         refinement_targets.update(refinements)
         signals.extend(statuses)
         for item, relation in found.items():

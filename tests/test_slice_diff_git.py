@@ -3,10 +3,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tests import support
 
 sys.path.insert(0, str(support.LIPI / 'src'))
+from lipi import slice_diff
 from lipi.checker.config import DEFAULTS
 from lipi.checker.model import Project
 from lipi.slice_diff import collect_diff
@@ -142,6 +144,23 @@ class SliceDiffGit(unittest.TestCase):
             SECOND: {'before': None, 'after': ['## Two <a id="two"></a>', '', 'Two.']},
         })
         self.assertEqual(result['unanchored'], 1)
+
+    def test_staged_cover_sources_read_selected_pages_in_one_batch(self):
+        paths = [f'docs/export {i}.md' for i in range(12)]
+        heading = '# Export <a id="export"></a>\n'
+        for path in paths:
+            self.write(path, heading + '<!-- covers: ADR-001 -->\n')
+        self.git('add', '--', *paths)
+        for path in paths + ['docs/draft.md']:
+            self.write(path, heading + '<!-- covers: ADR-002 -->\n')
+        index = SliceIndex(Project(self.root, dict(DEFAULTS)))
+        targets = {path + '#export' for path in paths}
+        with patch.object(slice_diff, '_git', wraps=slice_diff._git) as git:
+            sources = slice_diff.staged_cover_sources(index, {}, targets | {'docs/draft.md#export'})
+        self.assertEqual(set(sources), targets)
+        for node in sources.values():
+            self.assertIn('ADR-001', node['page'].text)
+        self.assertLessEqual(git.call_count, 2)
 
     def test_contract_diff_uses_index_code_snapshots_for_staged_and_worktree_changes(self):
         renamed, removed, dirty = 'src/old.py', 'src/removed.py', 'src/dirty.py'
