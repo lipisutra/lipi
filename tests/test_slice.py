@@ -1,4 +1,4 @@
-"""Black-box contract of slice: real CLI, isolated projects, no checker mocks."""
+"""Slice behavior in isolated projects, with real CLI checks for the public interface."""
 import json
 import re
 import sys
@@ -132,7 +132,7 @@ class SliceContract(unittest.TestCase):
             for state in states:
                 with self.subTest(kind=kind, state=state):
                     self.work(kind, 1, state)
-                    first = self.items(self.run_slice(kind + "-1"), "signals")[0]
+                    first = self.items(support.slice_response(self.root, kind + "-1"), "signals")[0]
                     self.assertEqual(first["code"], "T3")
                     self.assertIn(state, first["message"])
 
@@ -155,11 +155,13 @@ class SliceContract(unittest.TestCase):
                 self.mark("src/status.py", extra=(target,))
                 self.write("docs/status.md", '# Status <a id="status"></a>\n\n<!-- covers: %s -->\n' % target)
                 for query in (target, path):
-                    own = self.items(self.run_slice(query), "signals")[0]
+                    own = self.items(support.slice_response(self.root, query), "signals")[0]
                     self.assertEqual(own["message"], subject + " — this is a historical slice, not a slice of " + history)
                     self.assertNotIn("path", own)
-                mark = next(s for s in self.items(self.run_slice(), "signals") if s["target"] == target)
-                cover = self.items(self.run_slice("docs/status.md#status"), "signals")[0]
+                marked = support.slice_response(self.root, TARGET)
+                mark = next(s for s in self.items(marked, "signals") if s["target"] == target)
+                covered = support.slice_response(self.root, "docs/status.md#status")
+                cover = self.items(covered, "signals")[0]
                 for signal in (mark, cover):
                     self.assertEqual(signal["message"], subject + " — " + action)
                     self.assertEqual(signal["code"], "T3")
@@ -176,7 +178,7 @@ class SliceContract(unittest.TestCase):
         self.mark("src/main.py", extra=("ADR-003", "ADR-005", ".agents/local.md#money", ".agents/lipi/local.md#money"))
         with (self.root / "src/main.py").open("a") as stream:
             stream.write("\n# %s ADR-004\ndef unrelated():\n    pass\n" % support.TAG)
-        result = self.run_slice()
+        result = support.slice_response(self.root, TARGET)
         obey = {item["target"]: item for item in self.items(result, "obey")}
         self.assertEqual(set(obey), {"ADR-002", "ADR-003", ".agents/local.md#money"})
         self.assertEqual(obey["ADR-002"]["relation"], "link")
@@ -201,10 +203,10 @@ class SliceContract(unittest.TestCase):
             if opened:
                 expected.add("%s-%03d" % (kind.upper(), number))
         self.mark("src/main.py")
-        result = self.run_slice()
+        result = support.slice_response(self.root, TARGET)
         self.assertEqual({s["target"] for s in self.items(result, "signals") if s["code"] is None}, expected)
         self.mark("src/issue.py", "ISS-001")
-        result = self.run_slice("ISS-001")
+        result = support.slice_response(self.root, "ISS-001")
         self.assertEqual([item["path"] for item in self.items(result, "code")], ["src/issue.py"])
         self.assertEqual([(i["target"], i["code_count"]) for i in self.items(result, "targets")], [(TARGET, 1)])
         self.assertNotIn("excerpt", [b["kind"] for b in result["blocks"]])
@@ -221,7 +223,7 @@ class SliceContract(unittest.TestCase):
             self.mark("z/" + name)
         self.mark("checks/anything.txt")
         self.write("a/inline.py", "VALUE = 2  # %s %s\n" % (support.TAG, TARGET))
-        result = self.run_slice()
+        result = support.slice_response(self.root, TARGET)
         self.assertEqual([b["kind"] for b in result["blocks"]], ["excerpt", "entry", "code", "tests"])
         self.assertEqual(result["summary"]["code"], 4)
         self.assertEqual(result["summary"]["tests"], 6)
@@ -238,7 +240,7 @@ class SliceContract(unittest.TestCase):
         self.assertTrue(all(i["layer"] in ("api", "tests") for k in ("entry", "code", "tests") for i in self.items(result, k)))
         self.config(tests=["verify.*"])
         self.mark("z/verify.rb")
-        result = self.run_slice()
+        result = support.slice_response(self.root, TARGET)
         self.assertEqual({i["path"] for i in self.items(result, "tests")}, {"checks/anything.txt", "z/verify.rb"})
 
     def test_file_concepts_counts_and_common_code_does_not_create_context(self):
@@ -247,13 +249,13 @@ class SliceContract(unittest.TestCase):
         self.mark("src/hub.py", extra=("docs/other.md#other",))
         self.mark("src/second.py")
         self.mark("tests/test_discount.py")
-        result = self.run_slice("src/hub.py")
+        result = support.slice_response(self.root, "src/hub.py")
         self.assertEqual([b["kind"] for b in result["blocks"]], ["concepts", "tests", "code"])
         self.assertEqual({i["target"]: i["code_count"] for i in self.items(result, "concepts")}, {TARGET: 2, "docs/other.md#other": 1})
         self.assertEqual([i["path"] for i in self.items(result, "code")], ["src/second.py"])
-        result = self.run_slice()
+        result = support.slice_response(self.root, TARGET)
         self.assertNotIn("docs/other.md#other", [i["target"] for i in self.items(result, "context")])
-        page = self.run_slice("docs/pricing.md")
+        page = support.slice_response(self.root, "docs/pricing.md")
         self.assertEqual(self.items(page, "concepts")[0]["code_count"], 2)
 
     def test_search_stages_candidates_limit_and_numeric_order(self):
@@ -300,11 +302,11 @@ class SliceContract(unittest.TestCase):
                        (prefix, prefix))
         self.write("docs/unrelated.md", '# Unrelated <a id="other"></a>\n')
         for depth in (1, 2, 3):
-            result = self.run_slice(TARGET, "--depth", str(depth)) if depth > 1 else self.run_slice()
+            result = support.slice_response(self.root, TARGET, depth=depth)
             self.assertFalse(self.items(result, "context"))
         for filename in navigation:
             target = "workflow/" + filename
-            direct = self.run_slice(target)
+            direct = support.slice_response(self.root, target)
             self.assertEqual(direct["target"]["target"], target)
             self.assertEqual({item["target"] for item in self.items(direct, "context")},
                              {TARGET, "docs/unrelated.md#other"})
@@ -315,12 +317,12 @@ class SliceContract(unittest.TestCase):
         self.write("docs/page-only.md", '# Page link\n\n[Rules](../RULES.md)\n')
         self.write("docs/direct.md", '# Direct section link\n\n[Description](../RULES.md#description)\n')
         self.mark("src/main.py", "RULES.md#description")
-        section = self.run_slice("RULES.md#description")
+        section = support.slice_response(self.root, "RULES.md#description")
         self.assertEqual({i["target"] for i in self.items(section, "context")},
                          {"codes.md#t3", "docs/direct.md"})
-        page = self.run_slice("RULES.md")
+        page = support.slice_response(self.root, "RULES.md")
         self.assertIn("docs/page-only.md", {i["target"] for i in self.items(page, "context")})
-        code = self.run_slice("codes.md#t3")
+        code = support.slice_response(self.root, "codes.md#t3")
         self.assertIn("RULES.md#description", {i["target"] for i in self.items(code, "context")})
         self.assertEqual(code["target"]["title"], "T3")
 
@@ -348,29 +350,29 @@ class SliceContract(unittest.TestCase):
                 path = self.work(kind, 1, status)
                 target = kind.upper() + "-001"
                 self.mark("src/" + kind + ".py", target)
-                page = self.run_slice(path)
+                page = support.slice_response(self.root, path)
                 self.assertEqual((page["target"]["kind"], page["target"]["target"]), ("page", path))
                 signal = self.items(page, "signals")[0]
                 self.assertEqual((signal["code"], signal["target"]), ("T3", target))
                 self.assertEqual([item["path"] for item in self.items(page, "code")], ["src/" + kind + ".py"])
-                by_number = self.run_slice(target)
+                by_number = support.slice_response(self.root, target)
                 self.assertEqual((by_number["target"]["kind"], by_number["target"]["target"]), (id_kind, target))
 
     def test_covers_status_signal_has_source_location_and_respects_section_boundary(self):
         self.work("iss", 1, "closed")
         self.work("pln", 2, "canceled")
         self.write("docs/help.md", '# Help\n\n## First <a id="first"></a>\n\n<!-- covers: ISS-001 -->\n\n## Second <a id="second"></a>\n\n<!-- covers: PLN-002 -->\n')
-        section = self.run_slice("docs/help.md#first")
+        section = support.slice_response(self.root, "docs/help.md#first")
         signals = self.items(section, "signals")
         self.assertEqual([(item["code"], item["target"], item["path"], item["line"]) for item in signals],
                          [("T3", "ISS-001", "docs/help.md", 5)])
         self.assertFalse(self.items(section, "context"))
-        page = self.run_slice("docs/help.md")
+        page = support.slice_response(self.root, "docs/help.md")
         self.assertEqual([(item["target"], item["line"]) for item in self.items(page, "signals")],
                          [("ISS-001", 5), ("PLN-002", 9)])
         self.assertFalse(self.items(page, "context"))
         self.config(codes={"T3": "off"})
-        disabled = self.run_slice("docs/help.md")
+        disabled = support.slice_response(self.root, "docs/help.md")
         self.assertFalse(self.items(disabled, "signals"))
         self.assertEqual(disabled["summary"]["warnings"], 0)
 
@@ -381,7 +383,8 @@ class SliceContract(unittest.TestCase):
             self.mark("src/" + anchor + ".py", "docs/forms.md#" + anchor)
         values = {}
         for anchor in ("heading", "row", "paragraph", "item"):
-            item = self.items(self.run_slice("docs/forms.md#" + anchor, "--full"), "excerpt")[0]
+            response = support.slice_response(self.root, "docs/forms.md#" + anchor, full=True)
+            item = self.items(response, "excerpt")[0]
             self.assertEqual(item["lines"], len(item["text"].splitlines()))
             self.assertFalse(item["cut"])
             values[anchor] = item["text"]
@@ -398,7 +401,8 @@ class SliceContract(unittest.TestCase):
         self.assertNotIn("Other item", values["item"])
         self.work("adr", 1, "accepted", "## Контекст\n\nBefore.\n\n## Decision\n\nChosen rule.\n\n### Detail\n\nDetail body.\n\n## Последствия\n\nAfter.")
         self.mark("src/decision.py", "ADR-001")
-        text = self.items(self.run_slice("ADR-001", "--full"), "excerpt")[0]["text"]
+        decision = support.slice_response(self.root, "ADR-001", full=True)
+        text = self.items(decision, "excerpt")[0]["text"]
         self.assertIn("Chosen rule.", text)
         self.assertIn("Detail body.", text)
         self.assertNotIn("Before.", text)
@@ -416,7 +420,7 @@ class SliceContract(unittest.TestCase):
         expected = {"heading": "Heading title", "row": "T3", "paragraph": prefix + "…", "item": prefix + "…"}
         for anchor, title in expected.items():
             with self.subTest(anchor=anchor):
-                result = self.run_slice("docs/titles.md#" + anchor)
+                result = support.slice_response(self.root, "docs/titles.md#" + anchor)
                 self.assertEqual(result["target"]["title"], title)
                 if anchor in ("paragraph", "item"):
                     self.assertLessEqual(len(title), 80)
@@ -429,7 +433,7 @@ class SliceContract(unittest.TestCase):
                              '\n\n### Later heading\n\n[Later reference](other.md#other)\n')
                 self.write("docs/other.md", '# Other <a id="other"></a>\n')
                 self.mark("src/main.py")
-                excerpt = self.items(self.run_slice(), "excerpt")[0]
+                excerpt = self.items(support.slice_response(self.root, TARGET), "excerpt")[0]
                 self.assertIn("First item.", excerpt["text"])
                 self.assertIn("First continuation.", excerpt["text"])
                 self.assertIn("### Later heading", excerpt["text"])
@@ -446,7 +450,7 @@ class SliceContract(unittest.TestCase):
                              '\n' + fence + '\n\n### Real heading\n\n[Real reference](other.md#other)\n')
                 self.write("docs/other.md", '# Other <a id="other"></a>\n')
                 self.mark("src/main.py")
-                excerpt = self.items(self.run_slice(), "excerpt")[0]
+                excerpt = self.items(support.slice_response(self.root, TARGET), "excerpt")[0]
                 self.assertIn("First paragraph.", excerpt["text"])
                 self.assertIn("### Real heading", excerpt["text"])
                 self.assertIn("[Real reference](other.md#other)", excerpt["text"])
@@ -466,7 +470,7 @@ class SliceContract(unittest.TestCase):
         self.write("src/invalid-next.py", "# %s %s\n# Just a comment.\n# %s docs/missing.md#missing\ndef unrelated():\n    pass\n" %
                    (support.TAG, TARGET, support.TAG))
         self.write("src/eof.py", "# %s %s\n# Only a comment.\n" % (support.TAG, TARGET))
-        result = self.run_slice()
+        result = support.slice_response(self.root, TARGET)
         entries = self.items(result, "entry")
         self.assertEqual([(i["path"], i["symbol"]) for i in entries], [("src/comments.py", "def entry():")])
         self.assertEqual({i["path"]: i["symbol"] for i in self.items(result, "code")},
@@ -695,6 +699,7 @@ class SliceContract(unittest.TestCase):
         self.assertEqual([b["kind"] for b in code_only["blocks"]], ["signals", "code", "tests"])
         self.assertTrue(self.items(code_only, "signals"))
         full = self.run_slice(TARGET, "--full")
+        self.assertEqual(full, support.slice_response(self.root, TARGET, full=True))
         self.assertFalse(self.items(full, "excerpt")[0]["cut"])
         self.assertGreater(self.items(full, "excerpt")[0]["lines"], 8)
         self.assertEqual(self.content_size(full, full=True), 24)
@@ -707,13 +712,13 @@ class SliceContract(unittest.TestCase):
             self.mark("src/code_%02d.py" % n)
             self.mark("tests/test_%02d.py" % n)
         self.config(slice_budget=15)
-        result = self.run_slice()
+        result = support.slice_response(self.root, TARGET)
         self.assertEqual(self.items(result, "excerpt")[0]["lines"], 5)
         self.assertEqual(len(self.items(result, "code")), 7)
         self.assertEqual(len(self.items(result, "tests")), 3)
         self.assertEqual(self.content_size(result), 15)
         self.config(slice_budget=1)
-        tiny = self.run_slice()
+        tiny = support.slice_response(self.root, TARGET)
         self.assertEqual(self.content_size(tiny), 1)
         self.assertEqual(self.items(tiny, "excerpt")[0]["lines"], 1)
         self.assertEqual(self.block(tiny, "code")["omitted"], 10)
@@ -741,7 +746,7 @@ class SliceContract(unittest.TestCase):
         self.section()
         self.mark("z/main.txt", symbol="x" * 100)
         self.mark("a/main.txt")
-        result = self.run_slice()
+        result = support.slice_response(self.root, TARGET)
         places = self.items(result, "code")
         self.assertEqual([item["layer"] for item in places], ["a", "z"])
         self.assertEqual(places[1]["symbol"], "x" * 80)
@@ -845,7 +850,7 @@ class SliceContract(unittest.TestCase):
         self.work("iss", 1, "closed")
         self.mark("zzz/obsolete.py", extra=("ISS-001",))
         self.config(codes={"T3": "error"}, slice_budget=1)
-        result = self.run_slice()
+        result = support.slice_response(self.root, TARGET)
         signal = self.items(result, "signals")[0]
         self.assertEqual((signal["code"], signal["level"]), ("T3", "error"))
         self.assertEqual(result["summary"]["errors"], 1)

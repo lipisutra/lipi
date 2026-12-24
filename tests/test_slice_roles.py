@@ -1,4 +1,4 @@
-"""CLI contract for trace roles in section, page, and source file slices."""
+"""Trace roles in section, page and file slices, including CLI output in both languages."""
 import json
 import tempfile
 import unittest
@@ -94,6 +94,7 @@ class SliceRoles(unittest.TestCase):
                          [{"target": ROW, "roles": ["consumes", "produces"]}])
 
         reads = self.response(ROW, "--role", "consumes")
+        self.assertEqual(reads, support.slice_response(self.root, ROW, role="consumes"))
         self.assert_paths(reads, "entry", REBUILD)
         self.assert_paths(reads, "code", NORMALIZE, MANUAL)
         entry, = self.items(reads, "entry")
@@ -110,7 +111,7 @@ class SliceRoles(unittest.TestCase):
         self.assertIn("no role", self.row_text(output, MANUAL))
         self.assertNotIn(WRITE_ROW, output)
 
-        writes = self.response(ROW, "--role", "produces")
+        writes = support.slice_response(self.root, ROW, role="produces")
         self.assert_paths(writes, "entry")
         self.assert_paths(writes, "code", WRITE_ROW, NORMALIZE, MANUAL)
         self.assert_counts(writes, "produces", matched=2, unassigned=1)
@@ -120,14 +121,15 @@ class SliceRoles(unittest.TestCase):
             self.assertEqual(result["summary"]["code"], 3)
             self.assertEqual(result["checks"]["staleness"], baseline["checks"]["staleness"])
 
-        report = self.response(SUMMARY, "--role", "produces")
+        report = support.slice_response(self.root, SUMMARY, role="produces")
         entry, = self.items(report, "entry")
         self.assertEqual(entry["path"], REBUILD)
         self.assertEqual(entry["layer"], "export")
         self.assertEqual(entry["target_roles"], [{"target": SUMMARY, "roles": ["produces"]}])
         self.assert_paths(report, "code")
         self.assert_counts(report, "produces", matched=1, unassigned=0)
-        self.assert_paths(self.response(SUMMARY, "--role", "consumes"), "code", SHOW_SUMMARY)
+        readers = support.slice_response(self.root, SUMMARY, role="consumes")
+        self.assert_paths(readers, "code", SHOW_SUMMARY)
 
     def test_page_keeps_both_links_when_only_one_has_a_role(self):
         self.role_fixture()
@@ -178,21 +180,22 @@ class SliceRoles(unittest.TestCase):
                                     (FORMAT, "produces", "no role")):
             with self.subTest(target=target):
                 self.assertTrue(any(f"{target} ({label})" in row for row in own_rows), output)
-                for args in ((), ("--role", role)):
-                    entry, = self.items(self.response(target, *args), "entry")
+                for selected_role in (None, role):
+                    result = support.slice_response(self.root, target, role=selected_role)
+                    entry, = self.items(result, "entry")
                     self.assertEqual((entry["path"], entry["line"]), (REBUILD, 1))
         output = self.text(REBUILD, language="ru")
         self.assertIn(f"{ROW} (без роли)", self.row_text(output, REBUILD, number=7))
 
-        concepts = self.items(self.response(MANUAL), "concepts")
+        concepts = self.items(support.slice_response(self.root, MANUAL), "concepts")
         self.assertTrue(concepts)
         self.assertTrue(all("locations" not in item for item in concepts))
 
-        result = self.response(REBUILD, "--role", "produces")
+        result = support.slice_response(self.root, REBUILD, role="produces")
         concepts = {item["target"]: item for item in self.items(result, "concepts")}
         self.assertEqual(concepts[ROW]["locations"], [plain])
 
-        result = self.response(REBUILD, "--role", "consumes")
+        result = support.slice_response(self.root, REBUILD, role="consumes")
         self.assert_paths(result, "code", NORMALIZE, MANUAL, SHOW_SUMMARY)
         self.assert_paths(result, "tests", TEST)
         self.assert_counts(result, "consumes", matched=2, unassigned=1)
@@ -220,7 +223,7 @@ class SliceRoles(unittest.TestCase):
             for role in (None, "consumes", "produces"):
                 with self.subTest(value=value, role=role):
                     args = ("--role", role) if role else ()
-                    result = self.response(ROW, *args)
+                    result = support.slice_response(self.root, ROW, role=role)
                     self.assert_paths(result, "code", REBUILD, MANUAL)
                     self.assert_paths(result, "tests", TEST)
                     self.assertEqual(result["summary"]["code"], 2)
@@ -260,7 +263,7 @@ class SliceRoles(unittest.TestCase):
         self.mark(TEST, SUMMARY, ROW)
         for query in (ROW, EXPORT, MANUAL):
             with self.subTest(query=query):
-                result = self.response(query)
+                result = support.slice_response(self.root, query)
                 self.assertNotIn("roles", result["summary"])
                 for block in result["blocks"]:
                     for item in block["items"]:
@@ -268,9 +271,9 @@ class SliceRoles(unittest.TestCase):
                         self.assertNotIn("locations", item)
                 self.assertNotIn("no role", self.text(query))
 
-        place, = self.items(self.response(ROW), "code")
+        place, = self.items(support.slice_response(self.root, ROW), "code")
         self.assertEqual(place["line"], 2)
-        result = self.response(ROW, "--role", "consumes")
+        result = support.slice_response(self.root, ROW, role="consumes")
         place, = self.items(result, "code")
         self.assertEqual(place["line"], 1)
         self.assertEqual(place["target_roles"], [{"target": ROW, "roles": []}])
@@ -315,18 +318,18 @@ class SliceRoles(unittest.TestCase):
         self.assert_counts(external, "produces", matched=1, unassigned=0)
 
         support.set_config(self.root, repos={"core": {"path": "../core", "read": ["docs"]}})
-        docs_only = self.response(ROW, "--role", "consumes")
+        docs_only = support.slice_response(self.root, ROW, role="consumes")
         self.assertEqual([item["repo"] for item in self.items(docs_only, "code")], [None])
         self.assert_counts(docs_only, "consumes", matched=1, unassigned=0)
 
         core.rename(self.tmp / "unavailable")
-        result = self.response(ROW, "--role", "consumes")
+        result = support.slice_response(self.root, ROW, role="consumes")
         self.assertEqual([item["repo"] for item in self.items(result, "code")], [None])
         self.assert_counts(result, "consumes", matched=1, unassigned=0)
         self.assertTrue(result["incomplete"])
         self.assertEqual(result["checks"]["repos"][1]["state"], "unavailable")
 
-        offline = self.response(external_id, "--role", "produces")
+        offline = support.slice_response(self.root, external_id, role="produces")
         self.assertTrue(offline["incomplete"])
         self.assert_paths(offline, "code")
         self.assert_counts(offline, "produces", matched=0, unassigned=0)

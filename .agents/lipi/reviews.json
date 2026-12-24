@@ -78,6 +78,44 @@
       }
     },
     {
+      "head": "f85d6ad02efe7710e00dc977656415186af35558",
+      "id": "1c78da5193cd0b7af1ce8f2676a81b5ea31709f67b346bfd4abf83f6f62b4d1c",
+      "reason": "В ISS-042 прежние фикстуры Refines и все 13 целей проверены через build_slice и сверены с CLI. Повторные ссылки шапки учитываются, простой номер и строка в теле не добавляют обязательного решения.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-24T18:32:06Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_decisions.py",
+        "sha256": "b42b8f04ef249a226374c6f02b762016f0a451df6af6f5f665b4c48f48cbe52c"
+      },
+      "target": {
+        "anchor": "w3",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "d20d094647d06859fa0694c904bbcc7e18d935bd3438c0f8bd0ec7b5bcd53fc2"
+      }
+    },
+    {
+      "head": "f85d6ad02efe7710e00dc977656415186af35558",
+      "id": "284a24e50f601a31a40853fb44da43f60283ffa2f4bda5fb17b6712393bb2ca5",
+      "reason": "В ISS-042 все 27 ответов помощника по ролям совпали с JSON CLI, включая опечатки, пропущенные роли и смену доступности соседа. Текст на английском и русском, фильтры слоёв и ограничение locations по-прежнему проверяются командой.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-24T18:32:08Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_slice_roles.py",
+        "sha256": "f82aaa7ae09f1f4f4e643615ef2c0ae4a560708bc073fda4dc945f20099b2d3d"
+      },
+      "target": {
+        "anchor": "roles",
+        "kind": "anchor",
+        "path": "docs/ru/slice-output.md",
+        "sha256": "eb036756392069de2261db69cb6249895f36baccaf4e3e0fedcc19aa4a3abd19"
+      }
+    },
+    {
       "head": "e1e340507a0791e353e242c1a951a096531e0679",
       "id": "2daec31de4c654b74ccf69561229978070f845fd35e97feab7d1f27d519159e9",
       "reason": "ISS-041 меняет только способ вызова в тестах. Три пути к ADR проверены с меткой и без неё. Смена read и page_dirs по-прежнему исключает закрытые цели, а переход к третьему репозиторию запрещён.",
@@ -363,6 +401,25 @@
       }
     },
     {
+      "head": "f85d6ad02efe7710e00dc977656415186af35558",
+      "id": "bec6bf9c2ce2f330abd95e8bc918c4eda3aff733e8d3a8735f1483178c307f1c",
+      "reason": "ISS-042 меняет способ получения среза по номеру. Для трёх вариантов имени файла check --structure по-прежнему сводит цели covers к ADR-001, а два решения с этим номером дают D6.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-24T18:32:01Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_decisions.py",
+        "sha256": "22df29b0c325cc8a71f502af3024df8ff5061d34083860d566822651b2347018"
+      },
+      "target": {
+        "anchor": "d6",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "06455934af01812bb9988f4f143b000a08fd280c8d6bc3771a5030236e538c15"
+      }
+    },
+    {
       "head": "478a1cbbb37e65540b7260710cf908d28bc8804a",
       "id": "bfe70ff636ee539ad5b522216a6e2ecbfd576ae98a3497b30ee383064ecd4a15",
       "reason": "Local configuration errors and unavailable neighbors remain distinct. The two skipped cases require an actual directory whose name contains the reserved separator.",
@@ -417,6 +474,44 @@
         "kind": "anchor",
         "path": "docs/ru/map.md",
         "sha256": "3a26d4f6cf1358ac7413233dda40adf0bfe8c29810c3f172c151a991055ad62d"
+      }
+    },
+    {
+      "head": "f85d6ad02efe7710e00dc977656415186af35558",
+      "id": "cae94d552b2342c2edf574e06cf97d8e9fdc8fe64d52be515ecf1e0ec12d32ce",
+      "reason": "ISS-042 сохранило проверку ссылок из описания и двух файлов правил. Для superseded и rejected все 18 срезов на уровнях warning, error и off совпали с CLI. Историческая ссылка из плана не даёт сигнала.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-24T18:32:04Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_decisions.py",
+        "sha256": "5125c92a5575c9119897668027ab81c7522119f28ef9d591868e51b27112e0e8"
+      },
+      "target": {
+        "anchor": "t3",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "053866740da40d57f13b94123fdfeaf4b62c147a984ea4908eb3969bee9369b3"
+      }
+    },
+    {
+      "head": "f85d6ad02efe7710e00dc977656415186af35558",
+      "id": "dbe8627774d680341a90b724dcdaad69debddfc3e0a2d67253cc9896ae19eac1",
+      "reason": "ISS-042 сохранило девять сочетаний имени файла и написания номера. В каждом срезе остались три места кода у ADR-001. Неоднозначная метка по-прежнему даёт T1 при запуске проверки.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-24T18:32:03Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_decisions.py",
+        "sha256": "22df29b0c325cc8a71f502af3024df8ff5061d34083860d566822651b2347018"
+      },
+      "target": {
+        "anchor": "t1",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "356d28f3c4a3f59bf681008b5e18a274a6f505503d2530f4e2df7fc16707d292"
       }
     },
     {

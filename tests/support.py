@@ -125,6 +125,29 @@ def check_json(root, *args):
         return code, None
 
 
+def slice_response(root, target, *, depth=1, role=None, full=False):
+    """Successful slice as JSON data. Use the CLI for arguments, exit codes and text."""
+    from lipi.checker.config import load_config, validate_config
+    from lipi.checker.model import Project
+    from lipi.i18n import use_language
+    from lipi.slice_output import select_response
+    from lipi.slice_query import build_slice
+
+    # Fixtures can change the config, files or connected repositories between calls.
+    root = Path(root).resolve()
+    with use_language("en"):
+        cfg = load_config(root, None)
+        errors = validate_config(root, cfg)
+        if errors:
+            raise AssertionError(errors)
+        response, code = build_slice(Project(root, cfg), target, depth=depth, role=role)
+        if code != 0:
+            raise AssertionError((code, response))
+        selected = select_response(response, cfg["slice_budget"], full=full)
+        # Keep the serialization check and the same value types as a CLI caller.
+        return json.loads(json.dumps(selected, ensure_ascii=False))
+
+
 def init(root, *args):
     return run(PY + [str(INIT), str(root)] + list(args))
 

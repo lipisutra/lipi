@@ -69,7 +69,7 @@ class DecisionContracts(support.Case):
                                   if edge["type"] in ("trace", "covers")}, {"ADR-001"})
                 for alias in aliases:
                     with self.subTest(alias=alias):
-                        result = self.slice(root, alias)
+                        result = support.slice_response(root, alias, full=True)
                         self.assertEqual(result["target"]["target"], "ADR-001")
                         self.assertEqual(result["target"]["kind"], "decision")
                         self.assertEqual(len(self.items(result, "code")), 3)
@@ -390,7 +390,7 @@ class DecisionContracts(support.Case):
                         self.assertIn('Check whether the text is still current', item["message"])
                         self.assertNotIn('check the code', item["message"])
                     for source in sorted(expected):
-                        sliced = self.slice(root, source + "#prior")
+                        sliced = support.slice_response(root, source + "#prior", full=True)
                         signals = [item for item in self.items(sliced, "signals") if item["code"] == "T3"]
                         self.assertEqual(len(signals), 0 if level == "off" else 1, sliced)
                         for signal in signals:
@@ -435,7 +435,7 @@ class DecisionContracts(support.Case):
         }
         for query, obey in expected.items():
             with self.subTest(target=query):
-                result = self.slice(root, query)
+                result = support.slice_response(root, query, full=True)
                 self.assertEqual({item["target"] for item in self.items(result, "obey")}, obey)
                 if query in ("ADR-7", "ADR-8"):
                     self.assertIn("ADR-001", {item["target"] for item in self.items(result, "context")})
@@ -449,7 +449,7 @@ class DecisionContracts(support.Case):
         self.decision(root, "0002-child.md", header="- Refines: [Base](0001-base.md)\n")
         sibling = self.decision(root, "0003-sibling.md", header="- Refines: [Base](0001-base.md)\n")
         self.decision(root, "0004-grandchild.md", header="- Refines: [Child](0002-child.md)\n")
-        result = self.slice(root, "ADR-2")
+        result = support.slice_response(root, "ADR-2", full=True)
         self.assertEqual({item["target"] for item in self.items(result, "obey")},
                          {"ADR-001", "ADR-002", "ADR-004"})
         sibling.unlink()
