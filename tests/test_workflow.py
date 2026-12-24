@@ -440,6 +440,75 @@ class WorkflowTests(support.Case):
         self.assertTrue(support.found(out, "W8"), out)
         self.assertIn(support.localized('section "Purpose" is empty', "раздел «Purpose» пуст"), out)
 
+    # @trace docs/ru/codes.md#w1
+    def test_w1_only_empty_plan_directories_are_skipped_outside_git(self):
+        root = self.project()
+        year = support.doc(root, "pln").parent
+        legacy, retired = year / "legacy", year / "pln-099-retired"
+        legacy.mkdir()
+        retired.mkdir()
+        code, out = support.check(root, "--no-baseline")
+        self.assertEqual(code, 0, out)
+
+        support.w(legacy / "notes.md", "# Notes\n")
+        support.w(retired / "notes.txt", "Notes\n")
+        code, data = support.check_json(root, "--no-baseline")
+        self.assertEqual(code, 1)
+        self.assertCountEqual([e["subject"] for e in data["errors"] if e["code"] == "W1"],
+                              [legacy.name, "notes.md", retired.name])
+
+    def test_w1_empty_plan_directories_with_local_and_external_workflow(self):
+        root = self.project()
+        year = support.doc(root, "pln").parent
+        (year / "legacy").mkdir()
+        (year / "pln-099-retired").mkdir()
+        support.git_init(root)
+        code, out = support.check(root, "--no-baseline")
+        self.assertEqual(code, 0, out)
+
+        external = root.with_name(root.name + "-work")
+        external.mkdir()
+        (root / "workflow/plan").rename(external / "plan")
+        support.set_config(root, workflow=str(external))
+        code, data = support.check_json(root, "--no-baseline", "--structure")
+        self.assertEqual(code, 0, data["errors"])
+        self.assertIn("PLN-001", {n["id"] for n in data["structure"]["nodes"]})
+
+    # @trace docs/ru/codes.md#w5
+    def test_w5_external_destinations_are_not_work_references(self):
+        root = self.project()
+        support.header_set(root, "pln", {"Status": "completed", "Closed": date.today().isoformat(),
+                                         "Result": "Done"})
+        mp = root / "workflow" / "masterplan.md"
+        issue = support.doc(root, "iss").relative_to(mp.parent).as_posix()
+        support.w(mp, "# Queue\n\n"
+                  f"- [ISS-001]({issue}) [example](https://example.org/iss-777-external.md) "
+                  "[notes](https://example.org/pln-001-external.md)\n"
+                  '<a href="https://example.org/adr-008.html">Details</a>\n'
+                  "[source]: https://example.org/iss-009.md\n")
+        code, data = support.check_json(root, "--no-baseline", "--structure")
+        self.assertEqual(code, 0, data["errors"])
+        refs = [(e["line"], e["to"]) for e in data["structure"]["edges"] if e["type"] == "ref"]
+        self.assertEqual(refs, [(3, "ISS-001")])
+
+    def test_w5_preserves_mentions_labels_and_relative_destinations(self):
+        root = self.project()
+        support.header_set(root, "pln", {"Status": "completed", "Closed": date.today().isoformat(),
+                                         "Result": "Done"})
+        issue = support.doc(root, "iss")
+        support.w(issue.with_name("iss-001-duplicate.md"), issue.read_text(encoding="utf-8"))
+        mp = root / "workflow" / "masterplan.md"
+        plan = support.doc(root, "pln").relative_to(mp.parent).as_posix()
+        support.w(mp, "# Queue\n\n"
+                  "- [ISS-777](https://example.org/iss-888.md) and ISS-888\n"
+                  f"- [previous plan]({plan})\n"
+                  "- ISS-001\n")
+        code, data = support.check_json(root, "--no-baseline")
+        self.assertEqual(code, 1)
+        self.assertTrue(any(e["code"] == "W2" for e in data["errors"]))
+        self.assertCountEqual([(e["line"], e["subject"]) for e in data["errors"] if e["code"] == "W5"],
+                              [(3, "iss-777"), (3, "iss-888"), (4, "pln-001"), (5, "iss-001")])
+
 
 # @trace docs/ru/commands.md#index
 class IndexResultLinksTests(support.Case):

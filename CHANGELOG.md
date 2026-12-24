@@ -1,5 +1,19 @@
 # lipi releases
 
+## 1.6.1 — 2026-12-24
+
+- W5 ignores work IDs in external link destinations in the master plan.
+  IDs in link labels, local paths, and plain text still count. The same
+  rule applies to references in `lipi check --structure`.
+- Outside Git, W1 skips empty directories under `plan/`, including in an
+  external workflow directory. A plan folder with attachments still needs
+  its main document.
+
+### Upgrading your project for 1.6.1
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates are unchanged. You can skip `lipi init`.
+
 ## 1.6.0 — 2026-12-24
 
 - A slice of a local document now shows the decisions behind its `covers`,

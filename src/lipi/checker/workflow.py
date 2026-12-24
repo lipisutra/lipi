@@ -30,6 +30,7 @@ from .conventions import (
     TYPES,
 )
 from .docs import check_anchors, check_links
+from .markdown_links import markdown_links
 from .model import is_within, mask_code, resolve_target, section_lines
 from .targets import decision_id, normalize_work_id, target_excluded
 from .workflow_layout import (allows_work_names, discover_workflow, is_final, is_year_directory,
@@ -169,6 +170,16 @@ def scan_workflow(pr, rep):
     return docs, others
 
 
+# @trace docs/ru/codes.md#w5
+def _masterplan_lines(text):
+    """Скрываем только внешние адреса, сохраняя подписи, местные пути и номера строк."""
+    visible = list(text)
+    for link in markdown_links(text):
+        if RE_SCHEME.match(link.address):
+            visible[link.start:link.end] = re.sub(r"[^\n]", " ", text[link.start:link.end])
+    return "".join(visible).split("\n")
+
+
 # @trace docs/ru/codes.md#w3
 def check_workflow(pr, rep, docs, others, *, latest_date=None):
     if latest_date is None:
@@ -282,9 +293,9 @@ def check_workflow(pr, rep, docs, others, *, latest_date=None):
         lim = pr.cfg["limits"]["masterplan_lines"]
         if lim and page.lines > lim:
             rep.finding("W5", r, 0, tr("checker.workflow.masterplan_too_large") % (page.lines, lim))
-        for n, s in enumerate(page.masked.split("\n"), 1):
+        for n, line in enumerate(_masterplan_lines(page.text), 1):
             seen = set()
-            for m in RE_DOC_REF.finditer(page.text.split("\n")[n - 1]):
+            for m in RE_DOC_REF.finditer(line):
                 did = normalize_work_id("%s-%s" % (m.group(1), m.group(2))).lower()
                 if did in seen:
                     continue

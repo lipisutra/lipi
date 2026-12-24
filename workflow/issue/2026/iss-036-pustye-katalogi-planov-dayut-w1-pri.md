@@ -1,8 +1,10 @@
 # Пустые каталоги планов дают W1 при обходе вне Git
 
 - Created: 2026-11-28
-- Updated: 2026-11-28
-- Status: open
+- Updated: 2026-12-24
+- Status: closed
+- Closed: 2026-12-24
+- Result: В Lipi 1.6.1 проверка W1 вне Git пропускает пустые каталоги в `plan/` и по-прежнему требует главный файл в папке плана с вложениями.
 - Kind: friction
 
 ## Observation

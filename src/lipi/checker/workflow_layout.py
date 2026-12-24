@@ -108,6 +108,10 @@ def discover_workflow(pr):
                 continue
             if path.is_file() and (path.suffix.lower() != '.md' or pr.file_path(path) is None):
                 continue
+            # В перечне Git пустых каталогов нет. При обходе планов вне Git
+            # даже одно вложение без главного файла по-прежнему требует W1.
+            if children is None and prefix == 'pln' and path.is_dir() and not any(path.iterdir()):
+                continue
             year_directory = is_year_directory(path, prefix, pr)
             if year_directory:
                 if prefix == 'adr' or feedback or base != type_root:
