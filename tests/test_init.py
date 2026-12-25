@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import os
+import shlex
 import shutil
 import sys
 import tempfile
@@ -728,6 +729,67 @@ class ApplyContractTest(unittest.TestCase):
         self.assertEqual(snapshot(self.tmp), before)
         self.assertNotIn("Traceback", out)
         return out
+
+    def enable_workflow(self, directory):
+        support.w(self.root / "lipi.json", '{"workflow": null}\n')
+        support.w(self.root / "docs/README.md", "# Guide\n")
+        support.w(self.root / "AGENTS.md", "# Agent\n\n[Lipi](.agents/lipi/README.md)\n")
+        code, disabled = run_init(init_module(), self.root)
+        self.assertEqual(code, 0, disabled)
+        self.assertNotIn("masterplan.md", disabled)
+        self.assertNotIn("lipi migrate", disabled)
+        support.set_config(self.root, workflow=directory)
+        return self.root / directory / "masterplan.md"
+
+    def preview_and_apply(self):
+        before = snapshot(self.root)
+        code, preview = run_init(init_module(), self.root, dry_run=True)
+        self.assertEqual(code, 0, preview)
+        self.assertEqual(snapshot(self.root), before)
+        code, applied = run_init(init_module(), self.root)
+        self.assertEqual(code, 0, applied)
+        return preview, applied
+
+    def test_enable_workflow_explains_manual_masterplan_without_recreating_it(self):
+        plan = self.enable_workflow("work queue")
+        for out in self.preview_and_apply():
+            self.assertIn(localized("Create work queue/masterplan.md by hand",
+                                    "Создайте work queue/masterplan.md вручную"), out)
+            self.assertNotIn("lipi migrate", out)
+        self.assertTrue((plan.parent / "INDEX.md").is_file())
+        self.assertFalse(plan.exists())
+        # Generated indexes and archived documents do not call for migration.
+        support.w(plan.parent / "history/old.md", "# Old\n")
+        code, out = run_init(init_module(), self.root)
+        self.assertEqual(code, 0, out)
+        self.assertIn("work queue/masterplan.md", out)
+        self.assertNotIn("lipi migrate", out)
+        self.assertFalse(plan.exists())
+
+    def test_enable_existing_workflow_points_to_migration_preview(self):
+        support.git_init(self.root)
+        plan = self.enable_workflow("work queue")
+        legacy = plan.parent / "current/plan.md"
+        support.w(legacy, "# Legacy plan\n")
+        for out in self.preview_and_apply():
+            self.assertIn("work queue/masterplan.md", out)
+            commands = [shlex.split(line) for line in out.splitlines() if line.startswith("lipi migrate")]
+            self.assertEqual(commands, [["lipi", "migrate", "work queue"]], out)
+        self.assertFalse(plan.exists())
+        self.assertEqual(legacy.read_bytes(), b"# Legacy plan\n")
+        self.assertEqual(support.commit(self.root)[0], 0)
+        code, out = support.cli(self.root, *commands[0][1:])
+        self.assertEqual(code, 0, out)
+        self.assertIn("--apply", out)
+        self.assertFalse(plan.exists())
+
+    def test_enable_workflow_keeps_existing_masterplan_without_hint(self):
+        plan = self.enable_workflow("workflow")
+        support.w(plan, "# Custom order\n")
+        for out in self.preview_and_apply():
+            self.assertNotIn("masterplan.md", out)
+            self.assertNotIn("lipi migrate", out)
+        self.assertEqual(plan.read_bytes(), b"# Custom order\n")
 
     def test_first_with_config_keeps_settings_and_seeds(self):
         cfg = '{ "docs": "manual", "workflow": "work", "enforce": true }\n'

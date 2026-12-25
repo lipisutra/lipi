@@ -460,6 +460,8 @@
   "init.lock_key": "%s: unknown key",
   "init.lock_object": "%s must be an object",
   "init.lock_version": "%s: invalid lipi version",
+  "init.masterplan_create": "Create %s by hand if you need a master plan. List upcoming work in order, one link to a plan or issue per line.",
+  "init.masterplan_migrate": "No master plan at %s. To preview the migration without changing files, run this command from the project root with a clean Git working tree.\n%s",
   "init.matching_template": "kept:      %s (matches the template)",
   "init.newer_project": "The project uses lipi %s. Update the installed lipi.",
   "init.option_conflict": "--%s conflicts with the project settings. Change the %s key in lipi.json.",

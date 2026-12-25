@@ -1,8 +1,10 @@
 # После включения workflow неясно, как завести мастер-план
 
 - Created: 2026-11-27
-- Updated: 2026-11-27
-- Status: open
+- Updated: 2026-12-25
+- Status: closed
+- Closed: 2026-12-25
+- Result: В Lipi 1.6.3 `init` и `init --dry-run` подсказывают, где вручную создать мастер-план или как посмотреть план переноса существующих материалов.
 - Kind: friction
 
 ## Observation

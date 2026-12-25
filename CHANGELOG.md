@@ -1,5 +1,16 @@
 # lipi releases
 
+## 1.6.3 — 2026-12-25
+
+- When you enable workflow documents in `lipi.json` and the master plan is
+  missing, `lipi init` and `lipi init --dry-run` show where to create it by
+  hand or how to preview migration of existing documents.
+
+### Upgrading your project for 1.6.3
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates are unchanged. You can skip `lipi init`.
+
 ## 1.6.2 — 2026-12-25
 
 - Lipi treats LF and CRLF alike when analyzing changes. New Lipi files use

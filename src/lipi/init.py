@@ -12,6 +12,7 @@ import os
 import re
 import shlex
 import stat
+import subprocess
 import sys
 from argparse import SUPPRESS
 from pathlib import Path
@@ -42,7 +43,7 @@ if __name__ == "__main__":
             except (OSError, ValueError):
                 pass
 from lipi import __version__ as VERSION  # noqa: E402
-from lipi.checker.conventions import BASE_NAME  # noqa: E402
+from lipi.checker.conventions import BASE_NAME, MASTERPLAN  # noqa: E402
 from lipi.checker.config import validate_config  # noqa: E402
 from lipi.checker.state import managed_digests  # noqa: E402
 from lipi.checker.model import git_worktree_root, has_symlink  # noqa: E402
@@ -469,30 +470,36 @@ def project_state(root):
     return cfg, exists, version, lock_files, lock_enforce
 
 
-def foreign_workflow_paths(root, wf):
-    """Документы другого формата в каталоге рабочих материалов.
-
-    Планы по каталогам статусов (current/, completed/, backlog/) и прочий
-    Markdown вне каталогов типов plan/, issue/, … переносит lipi migrate.
-    Архив, указатели и файлы каркаса не участвуют в определении формата.
-    """
+def has_workflow_documents(root, wf, cfg, *, foreign_only=False):
+    """На первом запуске без настроек ищем только документы вне каталогов типов."""
     from lipi.checker.model import Project
-    project = Project(root, {"workflow": str(wf)})
-    found = []
+    if not wf.is_dir():
+        return False
+    project = Project(root, dict(cfg, workflow=str(wf)))
+    skip = [wf / WF_HISTORY, wf / "index"]
+    if foreign_only:
+        skip.extend(wf / name for name in TYPE_DIRS)
     try:
-        paths = sorted(project.walk_md(wf))
+        return any(path.is_file() and (path.parent != wf or path.name not in WF_DOC_ROOT)
+                   for path in project.walk_md(wf, skip=skip))
     except OSError:
-        return []
-    for path in paths:
-        if not path.is_file():
-            continue
-        rel = path.relative_to(wf)
-        if rel.parts[0] in TYPE_DIRS or rel.parts[0] in (WF_HISTORY, "index"):
-            continue
-        if len(rel.parts) == 1 and rel.name in WF_DOC_ROOT:
-            continue
-        found.append(rel.as_posix())
-    return found
+        return False
+
+
+def masterplan_hint(root, wf, cfg):
+    """Подсказка для настроенного проекта. Заготовки принадлежат проекту."""
+    plan = wf / MASTERPLAN
+    if os.path.lexists(plan):
+        return None
+    name = rel_name(root, plan)
+    if not has_workflow_documents(root, wf, cfg):
+        return tr('init.masterplan_create') % name
+    directory = rel_name(root, wf)
+    if directory.startswith("-"):
+        directory = "./" + directory
+    args = ["lipi", "migrate", directory]
+    command = subprocess.list2cmdline(args) if os.name == "nt" else shlex.join(args)
+    return tr('init.masterplan_migrate') % (name, command)
 
 
 def baseline_errors(path):
@@ -561,7 +568,9 @@ def initialize(root, *, kind=None, docs=None, workflow=None, enforce=None,
         docs_name = docs or "."
         wf_name = workflow or "workflow"
         wf = _workflow_destination(root, workflow)
-        foreign_wf = (workflow is None if cfg_exists else bool(foreign_workflow_paths(root, wf)))
+        foreign_wf = (workflow is None if cfg_exists else
+                      has_workflow_documents(root, wf, cfg, foreign_only=True))
+        hint = masterplan_hint(root, wf, cfg) if cfg_exists and workflow else None
         files, expected, descr_name = deployment_files(
             root, kind, docs, workflow, enforce, old_files, ci=ci, templates=templates,
             include_seeds=not cfg_exists, foreign_workflow=foreign_wf, workflow_path=wf)
@@ -688,6 +697,8 @@ def initialize(root, *, kind=None, docs=None, workflow=None, enforce=None,
     show_hook(hook_action, dry_run)
     if foreign_wf and not cfg_exists:
         print(tr('init.foreign_workflow') % (wf_name, wf_name))
+    if hint:
+        print(hint)
     if dry_run:
         print(tr('init.dry_run_summary') % VERSION)
     else:

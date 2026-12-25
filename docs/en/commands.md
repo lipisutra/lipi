@@ -219,8 +219,9 @@ unrelated hook. The lock records the version, LF-based template fingerprints,
 and `enforce`. Init preserves files that differ only in their line endings. The output identifies the
 installed version. `--dry-run` previews the plan without writing.
 
-Upgrade lipi before updating a project on a newer major version. Init can
-[move documents by year](workflow.md#upgrade). Use [`lipi migrate`](#migrate) for other formats.
+Upgrade lipi first if the project uses a newer major version. Init can [move documents by year](workflow.md#upgrade).
+With `workflow` enabled in `lipi.json` and no `masterplan.md`, `init` and `init --dry-run` show where
+to create the file by hand or how to preview an import with [`lipi migrate`](#migrate).
 
 ## Friction with the rules <a id="friction"></a>
 
