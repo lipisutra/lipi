@@ -34,16 +34,20 @@ only when they explicitly accept the result.
 - Before tagging, run `lipi check`, `lipi audit` and `python3 -m unittest tests.test_release`.
   Run the full local suite (`python3 -m unittest discover -s tests`) only on explicit
   request or to replace a required CI job lost to an infrastructure failure.
-  Use English by default. Changes to the localization mechanism (`src/lipi/i18n.py`)
-  also need one full Russian run on current Python. Count a successful CI run.
+  Use English by default. The release workflow also runs the full suite in
+  Russian if `src/lipi/i18n.py` changed since the last release or no previous
+  release tag is available. Count a successful CI run.
   Use isolated profiles so tests leave the user's language setting intact.
   Results still count after changes limited to the release date, work item statuses
   or results, or the generated workflow index.
-- Branches, pull requests and `v1` get quick checks. Pushing `vX.Y.Z` starts the
+- Branches, pull requests and `v1` get quick checks, including Git diffs and
+  messages in both languages. Pushing `vX.Y.Z` starts the
   [release matrix](.agents/README.md#release). Start CI manually only on explicit request.
-  Linux is primary. Linux and macOS checks are required for release.
+  Ubuntu 24.04 runs the full English suite once on current Python. Only that
+  run sets `LIPI_TEST_TIMING=1` for the six CLI budgets. The Python 3.9
+  installation check and targeted macOS tests are also required. Add a focused
+  test to the corresponding job when changing platform- or version-specific code.
   Windows runs quick portability checks on a best-effort basis and never blocks release.
-  Run the timing checks only on their designated runner.
 - If infrastructure prevents a required job from running, repeat only that job on
   the same tag, OS and Python series. Record the failure and replacement result.
   A failing test requires investigation. Wait for all required checks before

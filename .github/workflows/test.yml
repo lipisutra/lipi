@@ -18,48 +18,64 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: >-
+        role: >-
           ${{ fromJSON((github.event_name == 'workflow_dispatch' || inputs.full_suite)
-              && '["ubuntu-latest", "windows-latest", "macos-latest", "ubuntu-24.04"]'
-              || '["ubuntu-latest", "windows-latest"]') }}
-    runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+              && '["full", "minimum", "macos", "windows"]'
+              || '["quick", "windows"]') }}
+    runs-on: >-
+      ${{ matrix.role == 'windows' && 'windows-latest'
+          || matrix.role == 'macos' && 'macos-latest'
+          || 'ubuntu-24.04' }}
+    continue-on-error: ${{ matrix.role == 'windows' }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ (matrix.role == 'full' || matrix.role == 'quick') && '0' || '1' }}
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.os == 'ubuntu-24.04' && '3.9' || '3.x' }}
+          python-version: ${{ matrix.role == 'minimum' && '3.9' || '3.x' }}
       - name: Имя и почта git для тестов с коммитами
         run: |
           git config --global user.name "lipi-tests"
           git config --global user.email "lipi-tests@example.com"
       - name: Windows (best effort) — запуск CLI, кодировка, окончания строк и пути
-        if: runner.os == 'Windows'
+        if: matrix.role == 'windows'
         run: >-
           python -m unittest -v tests.test_portability
           tests.test_cli.TestCli.test_init_and_check_in_cwd tests.test_cli.TestWindowsEncoding
-      - name: Полный набор на английском
-        if: runner.os != 'Windows' && (github.event_name == 'workflow_dispatch' || inputs.full_suite)
+      - name: macOS — CLI, пути, ссылки, права хука, Git и откат переноса
+        if: matrix.role == 'macos'
+        run: >-
+          python -m unittest -v tests.test_portability
+          tests.test_cli.TestCli.test_init_and_check_in_cwd
+          tests.test_git_selection.GitSelectionTests.test_ignored_symlink_is_never_resolved_or_read
+          tests.test_enforce.InitTest.test_enforce_true_installs_hook
+          tests.test_slice_diff_git.SliceDiffGit.test_paths_spaces_unicode_quotes_and_rename
+          tests.test_slice_diff_git.SliceDiffGit.test_crlf_only_changes_do_not_mask_or_expand_a_real_diff
+          tests.test_move_batch.MoveBatch.test_post_rename_error_and_interrupt_restore_tree_and_exact_index
+      - name: Быстрые проверки версии, локализации и диффа Git
+        if: matrix.role == 'quick'
+        run: >-
+          python -m unittest tests.test_release tests.test_interface_language
+          tests.test_init.LocalizedTemplatesTest
+          tests.test_cli.TestConfig.test_string_limit tests.test_cli.TestCli.test_update_is_unknown
+          tests.test_slice_diff_git.SliceDiffGit.test_empty_diff_encodings_and_truncated_record
+          tests.test_slice_diff_git.SliceDiffGit.test_crlf_only_changes_do_not_mask_or_expand_a_real_diff
+      - name: Полный набор на английском и шесть замеров CLI
+        if: matrix.role == 'full'
         env:
-          LIPI_TEST_TIMING: ${{ matrix.os == 'ubuntu-24.04' && '1' || '0' }}
+          LIPI_TEST_TIMING: '1'
         run: python -m unittest discover -s tests
-      - name: Версия и локализация
-        if: matrix.os == 'ubuntu-latest'
+      - name: Русский интерфейс
+        if: matrix.role == 'quick' || matrix.role == 'full'
         env:
-          FULL: ${{ github.event_name == 'workflow_dispatch' || inputs.full_suite }}
+          ROLE: ${{ matrix.role }}
+          LIPI_TEST_TIMING: '0'
         run: |
-          messages=(tests.test_cli.TestConfig.test_string_limit tests.test_cli.TestCli.test_update_is_unknown)
-          if [[ "$FULL" != true ]]; then
-            python -m unittest tests.test_release tests.test_interface_language \
-              tests.test_init.LocalizedTemplatesTest "${messages[@]}"
-          fi
-
           export GIT_CONFIG_GLOBAL="$HOME/.gitconfig"
           export HOME="$RUNNER_TEMP/lipi-ru"
           python src/lipi/cli.py lang ru
-          if [[ "$FULL" == true ]]; then
+          if [[ "$ROLE" == full ]]; then
             # Сравниваем со всем предыдущим выпуском, даже если последний коммит менял только дату.
             base=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' HEAD^ 2>/dev/null || true)
             if [[ -z "$base" ]] || ! git diff --quiet "$base" HEAD -- src/lipi/i18n.py; then
@@ -67,24 +83,32 @@ jobs:
               exit 0
             fi
           fi
-          python -m unittest "${messages[@]}"
-      - name: Чистая установка из тега выпуска
-        if: matrix.os == 'ubuntu-latest' && inputs.full_suite && github.ref_type == 'tag'
+          python -m unittest tests.test_cli.TestConfig.test_string_limit tests.test_cli.TestCli.test_update_is_unknown
+      - name: Аудит проекта
+        if: matrix.role == 'quick'
+        run: python src/lipi/check.py --audit
+      - name: Чистая установка из архива коммита
+        if: matrix.role == 'full' || matrix.role == 'minimum'
+        shell: bash
+        env:
+          ROLE: ${{ matrix.role }}
         run: |
-          set -o pipefail
           tmp=$(mktemp -d)
-          mkdir "$tmp/source" "$tmp/project"
+          mkdir "$tmp/source"
           git archive "$GITHUB_SHA" | tar -x -C "$tmp/source"
-          python -m venv "$tmp/venv"
-          export PATH="$tmp/venv/bin:$PATH"
           unset PYTHONPATH
           cd "$tmp"
-          python -m pip install --quiet "$tmp/source"
-          python "$GITHUB_WORKSPACE/tests/check_package.py" --source "$tmp/source"
-          cd "$tmp/project"
-          lipi init .
-          lipi check
-          cd "$GITHUB_WORKSPACE"
-          lipi check --audit
-      - name: Чекер по самому lipi
-        run: python src/lipi/check.py --audit
+          python -m venv venv
+          export PATH="$tmp/venv/bin:$PATH"
+          python -m pip install --quiet ./source
+          if [[ "$ROLE" == minimum ]]; then
+            python -I "$GITHUB_WORKSPACE/tests/check_minimum.py"
+          else
+            python "$GITHUB_WORKSPACE/tests/check_package.py" --source "$tmp/source"
+            mkdir project
+            cd project
+            lipi init .
+            lipi check
+            cd "$GITHUB_WORKSPACE"
+            lipi check --audit
+          fi

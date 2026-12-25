@@ -38,8 +38,9 @@ consumers, and tests marked for that contract.
 
 ## Platform support <a id="platforms"></a>
 
-Linux is the primary platform. Releases require the full test suite on Linux
-(Python 3.9 and the latest stable Python) and macOS (latest stable Python).
+Linux is the primary platform. Each release must pass the full test suite on
+Ubuntu 24.04 with the latest stable Python, an installation and CLI check on
+Python 3.9, and targeted macOS checks for file handling and Git integration.
 Windows support is **best effort**. We run quick checks for CLI startup,
 console encoding, line endings and paths. Windows failures do not block releases.
 

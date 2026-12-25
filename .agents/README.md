@@ -76,8 +76,9 @@ local to this repository and leave users’ Git settings alone.
 
 See [Verification and reflection in the repository’s AGENTS.md](https://github.com/lipisutra/lipi/blob/master/AGENTS.md#verification-and-reflection).
 
-The release workflow checks one clean installation from the tag on Ubuntu.
-To reproduce it, run [tests/check_package.py](https://github.com/lipisutra/lipi/blob/master/tests/check_package.py)
+The release workflow installs the tagged source archive in a clean virtual
+environment on each Ubuntu job. To repeat the current Python package check,
+run [tests/check_package.py](https://github.com/lipisutra/lipi/blob/master/tests/check_package.py)
 with the installed environment's Python and `--source` pointing to a snapshot
 of the same revision. Run outside the checkout and snapshot with `PYTHONPATH` unset.
 The test checks installed documentation and `lipi guide` against the snapshot.
@@ -111,19 +112,23 @@ Bump the version on the first task in a release that changes behavior. Include t
    ```
 
 4. Pushing `vX.Y.Z` starts the release checks in parallel.
-   - Linux is primary. Releases require the full English suite on Ubuntu
-     (Python 3.9 and current Python) and macOS (current Python).
-     Only Ubuntu 24.04 on Python 3.9 enforces the two-second CLI budget.
-   - Windows support is best effort. On current Python, check CLI startup,
-     console encoding, line endings and repository paths. Windows failures
-     do not block releases.
-   - On Ubuntu with current Python, check the installed package once and
-     test Russian messages. Run the full Russian suite there when
-     `src/lipi/i18n.py` changed since the previous release or there is no
-     reference tag. Every job audits the project.
+   - Ubuntu 24.04 with current Python runs the full English suite once.
+     Only this run uses the large projects and times six CLI calls. Each must
+     take less than two seconds. This job also checks the installed package,
+     audits the project and tests Russian messages. It runs the full Russian
+     suite without timing if `src/lipi/i18n.py` changed since the previous
+     release or no previous release tag is available.
+   - Ubuntu 24.04 with Python 3.9 imports the installed modules and runs
+     `init`, `check`, `slice` and `map` on one project outside the checkout
+     with `PYTHONPATH` unset.
+   - macOS with current Python checks CLI startup, paths, symlinks, hook
+     permissions, line endings, Git and rollback of a failed move.
+   - Windows with current Python runs seven portability checks on a best-effort
+     basis. Only the two Linux jobs and the macOS job block release.
 
-   Branch pushes, pull requests and updates to `v1` run quick checks for
-   release metadata, localization, Windows portability and project audit.
+   Branch pushes, pull requests and updates to `v1` check release metadata,
+   localization in both languages, empty diffs, mixed line-ending and content
+   changes, Windows portability and the project audit.
    Follow the [verification rules](https://github.com/lipisutra/lipi/blob/master/AGENTS.md#verification-and-reflection)
    for infrastructure failures and manual runs.
 5. Once the required checks pass, move the major tag to the same commit, push it,
