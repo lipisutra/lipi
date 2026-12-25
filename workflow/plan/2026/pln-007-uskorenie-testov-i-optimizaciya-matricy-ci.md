@@ -2,7 +2,9 @@
 
 - Created: 2026-12-25
 - Updated: 2026-12-25
-- Status: in progress
+- Status: completed
+- Closed: 2026-12-25
+- Result: В 1.6.3 полный набор прошёл за 398 с вместо 494 с, все шесть замеров CLI сохранены.
 
 ## Purpose
 
