@@ -66,7 +66,7 @@ class MapRepositories(unittest.TestCase):
         return support.localized(['Target', 'Title', 'Status'], ['Цель', 'Название', 'Статус'])
 
     @staticmethod
-    def tests_column(repo=None):
+    def _tests_column(repo=None):
         label = support.localized('Tests', 'Тесты')
         return repo + '::' + label if repo is not None else label
 
@@ -260,8 +260,8 @@ class MapRepositories(unittest.TestCase):
         result = self.result()
         text = render_text(result)
         header = [value.strip() for value in text.splitlines()[0].split('|')]
-        self.assertEqual(header, [*self.column_labels(), 'api', self.tests_column(),
-                                  'engine::ui', self.tests_column('engine')])
+        self.assertEqual(header, [*self.column_labels(), 'api', self._tests_column(),
+                                  'engine::ui', self._tests_column('engine')])
         cells = next(line for line in text.splitlines() if line.startswith('docs/local.md#one'))
         self.assertEqual([int(value.strip()) for value in cells.split('|')[-4:]], [0, 0, 1, 1])
         self.assertIn(support.localized('sources:', 'источники:'), text)
@@ -275,7 +275,7 @@ class MapRepositories(unittest.TestCase):
             if git:
                 for root in (self.root, self.engine, other):
                     self.git_commit(root)
-            for read, expected in ((('code', 'tests'), [self.tests_column('engine'), self.tests_column('alpha')]),
+            for read, expected in ((('code', 'tests'), [self._tests_column('engine'), self._tests_column('alpha')]),
                                    (('code',), [])):
                 with self.subTest(read=read, git=git):
                     self.connect(read, alpha={'path': '../other',
@@ -289,7 +289,7 @@ class MapRepositories(unittest.TestCase):
                     self.assertEqual({source['state'] for source in result['checks']['repos']},
                                      {'ok' if git else 'no-git'})
                     header = [value.strip() for value in render_text(result).splitlines()[0].split('|')]
-                    self.assertEqual(header, [*self.column_labels(), self.tests_column(), 'engine::ui', *expected])
+                    self.assertEqual(header, [*self.column_labels(), self._tests_column(), 'engine::ui', *expected])
                     self.assertIn(support.localized('no matching targets', 'подходящих целей нет'), render_text(result))
 
     def test_empty_map_omits_unavailable_test_columns_even_with_t4_off(self):
@@ -303,7 +303,7 @@ class MapRepositories(unittest.TestCase):
                 self.assertTrue(result['incomplete'])
                 self.assertEqual(len(result['signals']), 0 if level == 'off' else 1)
                 header = [value.strip() for value in render_text(result).splitlines()[0].split('|')]
-                self.assertEqual(header, [*self.column_labels(), self.tests_column(), self.tests_column('engine')])
+                self.assertEqual(header, [*self.column_labels(), self._tests_column(), self._tests_column('engine')])
 
     def test_denied_code_contents_are_not_read_while_scanning_tests(self):
         self.connect(('tests',))

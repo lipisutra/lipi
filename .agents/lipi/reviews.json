@@ -192,6 +192,44 @@
       }
     },
     {
+      "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
+      "id": "38a4cec5e85da82570ecb44eff7617940242c51c65f2dc24240fad4137d3e29e",
+      "reason": "Проверки V4 по-прежнему сверяют пути и отпечатки до и после init. Изменённая копия пакета запускается через CLI, а прямой вызов проверяет уровни V4 и состояние lock.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:19:40Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_vfiles.py",
+        "sha256": "74725f14b403f33adc1f7cfb3740d11211ef2ebf3c7ff110f3395ae744e6e068"
+      },
+      "target": {
+        "anchor": "v4",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "5226e3678750bfcf96447cc1a938f3ddc9260740e1d178454a100ceb30c3d1f2"
+      }
+    },
+    {
+      "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
+      "id": "4d2fc2ed1cabb539f8addaca6c9eb55fea537161a285032e3d35d8f8036984c4",
+      "reason": "Для страницы, якоря и формы цели сменился только способ вызова чекера. Сохранены код 1 и подсказки T1 на обоих языках, а корректная цель проходит.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:19:41Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_trace.py",
+        "sha256": "429557e790cb25bc5bdb38584ead2bafa2c75581993f4706ff187b41259cda20"
+      },
+      "target": {
+        "anchor": "t1",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "356d28f3c4a3f59bf681008b5e18a274a6f505503d2530f4e2df7fc16707d292"
+      }
+    },
+    {
       "head": "ea6e312f0a0e77a09ccb874c7fb1667941e81a3c",
       "id": "55b8a53f7efc2bd489e11bd4444c485503a4df3a1560851fb7f618bfb9d53699",
       "reason": "Пустые папки планов по-прежнему пропускаются для местного и внешнего workflow. После добавления файлов тест получает тот же набор W1. Изменён только вызов чекера.",
@@ -208,6 +246,25 @@
         "kind": "anchor",
         "path": "docs/ru/codes.md",
         "sha256": "f9a1a8da7a69d7eed297946f009c176c4cefe3e5f6dc7f0af93bf4bb724ff11a"
+      }
+    },
+    {
+      "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
+      "id": "56c7ce1ef781efb711cadcd03fa1d347f77db2de998133775f61264a43381610",
+      "reason": "Переименована вспомогательная функция заголовка столбца тестов. Порядок столбцов, права чтения и отсутствие столбцов недоступного источника сверены на обоих языках.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:19:52Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_map_repos.py",
+        "sha256": "a4445b30943eeb077aa9650395f8ab72a76146ce526cd1742b148c77e0baaa04"
+      },
+      "target": {
+        "anchor": "repos",
+        "kind": "anchor",
+        "path": "docs/ru/map.md",
+        "sha256": "3a26d4f6cf1358ac7413233dda40adf0bfe8c29810c3f172c151a991055ad62d"
       }
     },
     {
@@ -325,6 +382,25 @@
       }
     },
     {
+      "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
+      "id": "82065d25f99de316453e9ab6b159c46e6d9544edbd95e7b9cf6ccdef3c1ec0c8",
+      "reason": "Настоящий индекс Git сохранён. Проверки T2 для местного якоря вне docs и правки раздела без обновления справки проходят, номер работы по-прежнему исключён.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:19:50Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_trace.py",
+        "sha256": "b6c027e96865547009490d6fe6c76658226d90ea68bff0580766d90891b83f1e"
+      },
+      "target": {
+        "anchor": "t2",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "668d7c6d9340f4026c0ad0e876b91d9d67f341973e63196e889af7edef48dbe6"
+      }
+    },
+    {
       "head": "ea6e312f0a0e77a09ccb874c7fb1667941e81a3c",
       "id": "8b589f1ef5e4846b3ebfac8a3b41e2418e16d1dcef756fb99f9bde87f6ba2eed",
       "reason": "При прямом вызове старая запись базовой линии по-прежнему не скрывает V2. После добавления ссылки на правила код возврата меняется с 1 на 0.",
@@ -379,6 +455,25 @@
         "kind": "anchor",
         "path": "docs/ru/codes.md",
         "sha256": "07f7951d2c4c6e1896cf7648ccf6f58d478b5b0766f650741a09c53c9bf47036"
+      }
+    },
+    {
+      "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
+      "id": "95a11d51db97dcde8ab09767bcb0064f2f80196dfcd212a0b6a8f15f767dcfa6",
+      "reason": "Прямой вызов получает те же --staged и --diff на настоящем Git. Смена LF/CRLF по-прежнему не вызывает T2, а правка кода проверяется по всем соседним меткам.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:19:43Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_trace.py",
+        "sha256": "0d8c1f60a10f4fb64136a0dc4eb0eccc529d36b2df5fa04175aa3a5b57a9393d"
+      },
+      "target": {
+        "anchor": "t2",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "668d7c6d9340f4026c0ad0e876b91d9d67f341973e63196e889af7edef48dbe6"
       }
     },
     {
@@ -455,6 +550,25 @@
         "kind": "anchor",
         "path": "docs/ru/workflow.md",
         "sha256": "d0c364c873ebc9bd7944bcdd505c5a9028e38e5bdb74af1730c30017630cbe76"
+      }
+    },
+    {
+      "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
+      "id": "b50aa8030e6c0d757d1a8d99f755dc8b475249883f4b6315877d300aa1eac91c",
+      "reason": "В тех же примерах с covers проверяется именно D6, включая отключённые рабочие материалы, архив и уровни warning и off. После смены вызова результаты совпали с ожиданиями.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:19:49Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_trace.py",
+        "sha256": "95c2d789f32ed8771e7c30f68beff8449129842c91922b7755af4626a8490a9a"
+      },
+      "target": {
+        "anchor": "d6",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "06455934af01812bb9988f4f143b000a08fd280c8d6bc3771a5030236e538c15"
       }
     },
     {
@@ -610,6 +724,25 @@
       }
     },
     {
+      "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
+      "id": "dc4d2e2e8f9d6608692d3baa15f4a6150679cd43f8f129453dfab2e25ba2d430",
+      "reason": "Тесты приложения по-прежнему проверяют T1 для путей от корня и номеров, исключённых каталогов и неоднозначных целей. Поменялся только способ запуска чекера.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:19:47Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_trace.py",
+        "sha256": "95c2d789f32ed8771e7c30f68beff8449129842c91922b7755af4626a8490a9a"
+      },
+      "target": {
+        "anchor": "t1",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "356d28f3c4a3f59bf681008b5e18a274a6f505503d2530f4e2df7fc16707d292"
+      }
+    },
+    {
       "head": "a160e65e5134d2b1a3a87d75fe3c87126e878978",
       "id": "e3ea61954d8cb5ac36e26284f3940a7b639db465c06a24b64de75b72cb61a6ac",
       "reason": "Итератор видимых абзацев получил общее имя visible_paragraphs, его разбиение и порядок строк сохранены. Поиск применяет прежние правила совпадений, веса по частоте страниц и выбор одной лучшей выдержки для каждого адреса.",
@@ -626,6 +759,25 @@
         "kind": "anchor",
         "path": "docs/ru/slice-search.md",
         "sha256": "bd67278e52c9ab28677c57a3204bd483a31e6cc4813b9daadfbca922715cd804"
+      }
+    },
+    {
+      "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
+      "id": "f27e0d97dc6f489f29da1815c5744e14b2db7eb779824864e7e1df725810d304",
+      "reason": "Сохранены проверки уровней T5, файла, строки, значения роли и ребра к допустимой цели. Прямой вызов читает настройки проекта заново при каждой смене уровня.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:19:45Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_trace.py",
+        "sha256": "4418f1f702b213b47757bd4c95edc9e61234a6e075a657d507dbb806168f1c06"
+      },
+      "target": {
+        "anchor": "t5",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "f5fc33f29e0c7838a55128bd05ea424bfa36a845cfc9a9ffc6fbfbc4ba3ee179"
       }
     },
     {

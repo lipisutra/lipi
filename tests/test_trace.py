@@ -13,7 +13,7 @@ from tests import support
 
 
 # @trace docs/ru/codes.md#t1,ADR-013
-class TraceChecks(support.Case):
+class TraceChecks(support.DirectCheckCase):
     """Метки @trace и расхождение кода с описанием (тип package)."""  # lipi: ignore-trace
 
     # --- T1: метки @trace -------------------------------------------------------  # lipi: ignore-trace
@@ -22,7 +22,7 @@ class TraceChecks(support.Case):
         """Метка на несуществующую страницу описания: ошибка T1."""
         root = self.project()
         support.w(root / "src" / "extra.py", "# %s nope.md#max-discount\n" % support.TAG)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "T1"), out)
         self.assertIn(support.localized('no page nope.md', "нет страницы nope.md"), out)
@@ -31,7 +31,7 @@ class TraceChecks(support.Case):
         """Метка на страницу без такого якоря: ошибка T1."""
         root = self.project()
         support.w(root / "src" / "extra.py", "# %s docs/guide.md#nope\n" % support.TAG)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "T1"), out)
         self.assertIn(support.localized('has no anchor "nope"', "нет якоря «nope»"), out)
@@ -40,7 +40,7 @@ class TraceChecks(support.Case):
         """Один якорь без пути: T1, даже если он единственный."""
         root = self.project()
         support.w(root / "src" / "extra.py", "# %s max-discount\n" % support.TAG)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "T1"), out)
         self.assertIn(support.localized('in the form path/page.md#anchor or TYPE-number', "неверная форма"), out)
@@ -49,7 +49,7 @@ class TraceChecks(support.Case):
         """Старая форма, якоря нет: T1 требует страницу."""
         root = self.project()
         support.w(root / "src" / "extra.py", "# %s no-such-anchor\n" % support.TAG)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "T1"), out)
         self.assertIn(support.localized('in the form path/page.md#anchor or TYPE-number', "неверная форма"), out)
@@ -58,7 +58,7 @@ class TraceChecks(support.Case):
         """Мусор вместо пути и якоря: T1 о неверной форме."""
         root = self.project()
         support.w(root / "src" / "extra.py", "# %s !!!\n" % support.TAG)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "T1"), out)
         self.assertIn(support.localized('expected a trace or link target', "неверная форма метки"), out)
@@ -66,7 +66,7 @@ class TraceChecks(support.Case):
     def test_t1_valid_tag_passes(self):
         """Метка @trace на существующий якорь (из seed): T1 не срабатывает."""  # lipi: ignore-trace
         root = self.project()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "T1"), out)
 
@@ -81,14 +81,14 @@ class TraceChecks(support.Case):
         source = root / "src/order.py"
         page = root / "docs/guide.md"
         source.write_bytes(source.read_bytes().replace(b"\n", b"\r\n"))
-        code, out = support.check(root, "--diff", "HEAD")
+        code, out = support.check_direct(root, "--diff", "HEAD")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "T2"), out)
         # A CRLF-only edit to the page must not silence a real code change.
         page.write_bytes(page.read_bytes().replace(b"\n", b"\r\n"))
         source.write_bytes(source.read_bytes().replace(b"max(o)", b"min(o)"))
         support.git(root, "add", "-A")
-        code, out = support.check(root, "--staged")
+        code, out = support.check_direct(root, "--staged")
         self.assertEqual(code, 0, out)
         self.assertTrue(support.found(out, "T2"), out)
 
@@ -100,7 +100,7 @@ class TraceChecks(support.Case):
         support.sub(root / "src" / "order.py",
                     "def discount(o):", "def discount(o):\n    return 0")
         support.git(root, "add", "src/order.py")
-        code, out = support.check(root, "--staged")
+        code, out = support.check_direct(root, "--staged")
         self.assertEqual(code, 0, out)
         self.assertTrue(support.found(out, "T2"), out)
 
@@ -113,7 +113,7 @@ class TraceChecks(support.Case):
                     "def discount(o):", "def discount(o):\n    return 0")
         support.git(root, "add", "src/order.py")
         support.commit(root, "код под меткой")
-        code, out = support.check(root, "--diff", "HEAD~1...HEAD")
+        code, out = support.check_direct(root, "--diff", "HEAD~1...HEAD")
         self.assertEqual(code, 0, out)
         self.assertTrue(support.found(out, "T2"), out)
 
@@ -126,7 +126,7 @@ class TraceChecks(support.Case):
                     "def discount(o):", "def discount(o):\n    return 0")
         support.sub(root / "docs" / "guide.md", "Текст.", "Текст.\n\nИзменено.")
         support.git(root, "add", "-A")
-        code, out = support.check(root, "--staged")
+        code, out = support.check_direct(root, "--staged")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "T2"), out)
 
@@ -146,7 +146,7 @@ class TraceChecks(support.Case):
                 support.commit(root)
                 support.sub(root / path, 'amount = 0', 'amount = 1')
                 support.git(root, 'add', path)
-                code, data = support.check_json(root, '--staged', '--structure')
+                code, data = support.check_json_direct(root, '--staged', '--structure')
                 self.assertEqual(code, 0, data)
                 found = sorted(item['subject'] for item in data['warnings'] if item['code'] == 'T2')
                 self.assertEqual(found, sorted(targets), data)
@@ -163,13 +163,13 @@ class TraceChecks(support.Case):
         root = self.project()
         support.git_init(root)
         support.commit(root)
-        code, out = support.check(root, "--staged")
+        code, out = support.check_direct(root, "--staged")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "T2"), out)
 
 
 # @trace docs/ru/codes.md#t5
-class TraceRoleChecks(support.Case):
+class TraceRoleChecks(support.DirectCheckCase):
     def test_t5_role_levels_preserve_a_valid_target(self):
         root = self.project()
         path, target = 'src/export.py', 'docs/guide.md#max-discount'
@@ -178,7 +178,7 @@ class TraceRoleChecks(support.Case):
             with self.subTest(level=level):
                 if level:
                     support.set_config(root, codes={'T5': level})
-                code, data = support.check_json(root, '--structure')
+                code, data = support.check_json_direct(root, '--structure')
                 self.assertEqual(code, expected, data)
                 for severity in ('errors', 'warnings'):
                     items = data[severity]
@@ -201,7 +201,7 @@ class TraceRoleChecks(support.Case):
                   f'# {mark} role=reads\n'
                   f'# {support.TAG} missing.md#anchor role=bad lipi: ignore-trace\n'
                   f'# {mark} role=consumes,produces\n')
-        code, data = support.check_json(root)
+        code, data = support.check_json_direct(root)
         self.assertEqual(code, 1, data)
         self.assertEqual([(item['code'], item['file'], item['line'], item['subject'])
                           for item in data['errors']],
@@ -216,7 +216,7 @@ class TraceRoleChecks(support.Case):
         mark = f'{support.TAG} docs/guide.md#max-discount role=consumes'
         for path in ('qa/check.py', 'spec/check.verify.py', 'src/test_check.py'):
             support.w(root / path, f'# {mark}\n')
-        code, data = support.check_json(root)
+        code, data = support.check_json_direct(root)
         self.assertEqual(code, 1, data)
         self.assertEqual([(item['code'], item['file'], item['line'], item['subject'])
                           for item in data['errors']],
@@ -235,7 +235,7 @@ class TraceRoleChecks(support.Case):
         targets = ('PLN-003', 'ADR-007', decision + '#export')
         support.w(root / path, ''.join(f'# {support.TAG} {target} role=consumes\n'
                                        for target in targets))
-        code, data = support.check_json(root, '--structure')
+        code, data = support.check_json_direct(root, '--structure')
         self.assertEqual(code, 1, data)
         self.assertEqual([(item['code'], item['line'], item['subject']) for item in data['errors']],
                          [('T5', 1, 'consumes'), ('T5', 2, 'consumes')])
@@ -244,7 +244,7 @@ class TraceRoleChecks(support.Case):
 
 
 # @trace docs/ru/codes.md#t1,docs/ru/codes.md#d6,ADR-013
-class AppTraceChecks(support.Case):
+class AppTraceChecks(support.DirectCheckCase):
     """Расхождение справки и описания системы в приложении (--type app)."""
     base_args = ("--type", "app")
 
@@ -262,7 +262,7 @@ class AppTraceChecks(support.Case):
         return root
 
     def assert_target_error(self, root, kind, message):
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, kind), out)
         self.assertFalse(support.found(out, "D6" if kind == "T1" else "T1"), out)
@@ -278,7 +278,7 @@ class AppTraceChecks(support.Case):
                     for path in ("AGENTS.md", ".agents/local.md"):
                         existing = (root / path).read_text() if (root / path).exists() else "# Правила\n"
                         support.w(root / path, existing + '\n## Правило <a id="local-rule"></a>\n')
-                    code, out = support.check(root)
+                    code, out = support.check_direct(root)
                     self.assertEqual(code, 0, out)
                     self.assertFalse(support.found(out, kind), out)
 
@@ -306,11 +306,11 @@ class AppTraceChecks(support.Case):
             with self.subTest(kind=kind):
                 root = self.target_project("PLN-999", kind)
                 support.set_config(root, codes={kind: "warning"})
-                code, out = support.check(root)
+                code, out = support.check_direct(root)
                 self.assertEqual(code, 0, out)
                 self.assertIn(support.localized('[warning %s]', "[предупреждение %s]") % kind, out)
                 support.set_config(root, codes={kind: "off"})
-                code, out = support.check(root)
+                code, out = support.check_direct(root)
                 self.assertEqual(code, 0, out)
                 self.assertFalse(support.found(out, kind), out)
 
@@ -345,7 +345,7 @@ class AppTraceChecks(support.Case):
                 plan = support.doc(root, "pln")
                 archived = root / "workflow/history" / plan.name
                 support.w(archived, plan.read_text())
-                code, out = support.check(root)
+                code, out = support.check_direct(root)
                 self.assertEqual(code, 0, out)
                 plan.unlink()
                 self.assert_target_error(root, kind, "PLN-001")
@@ -363,14 +363,14 @@ class AppTraceChecks(support.Case):
                 support.commit(root)
                 support.sub(root / "src/extra.py", "return 0", "return 1")
                 support.git(root, "add", "src/extra.py")
-                code, out = support.check(root, "--staged")
+                code, out = support.check_direct(root, "--staged")
                 self.assertEqual(code, 0, out)
                 self.assertEqual(support.found(out, "T2"), "#" in target, out)
                 support.commit(root)
                 page = root / ".agents/local.md" if "#" in target else support.doc(root, "pln")
                 support.w(page, page.read_text() + "\nИзменено.\n")
                 support.git(root, "add", str(page.relative_to(root)))
-                code, out = support.check(root, "--staged")
+                code, out = support.check_direct(root, "--staged")
                 self.assertEqual(code, 0, out)
                 self.assertEqual(support.found(out, "T2"), "#" in target, out)
                 if "#" in target:
@@ -389,7 +389,7 @@ class AppTraceChecks(support.Case):
                     support.localized('## Processes <a id="processes"></a>', "## Процессы <a id=\"processes\"></a>"),
                     support.localized('## Processes <a id="processes"></a>\n\nИзменено.', "## Процессы <a id=\"processes\"></a>\n\nИзменено."))
         support.git(root, "add", "docs/development/README.md")
-        code, out = support.check(root, "--staged")
+        code, out = support.check_direct(root, "--staged")
         self.assertEqual(code, 0, out)
         self.assertTrue(support.found(out, "T2"), out)
         self.assertIn(support.localized('reference page', "страница справки"), out)

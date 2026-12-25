@@ -33,13 +33,13 @@ def sha256_path(path):
     return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
-class TestV2(support.Case):
+class TestV2(support.DirectCheckCase):
     """V2: в AGENTS.md есть ссылка на .agents/lipi/README.md."""
 
     def test_link_present(self):
         """Ссылка есть — V2 молчит."""
         root = self.project()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "V2"), out)
 
@@ -47,7 +47,7 @@ class TestV2(support.Case):
         """Ссылки нет (путь упомянут текстом) — ошибка V2."""
         root = self.project()
         support.sub(root / "AGENTS.md", AGENTS_LINK, LIPI_README)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "V2"), out)
         self.assertIn(support.localized('AGENTS.md lacks a link to the lipi rules at .agents/lipi/README.md', "в AGENTS.md нет ссылки на .agents/lipi/README.md"), out)
@@ -56,7 +56,7 @@ class TestV2(support.Case):
         """Ссылка на другой файл вместо правил lipi — ошибка V2."""
         root = self.project()
         support.sub(root / "AGENTS.md", AGENTS_LINK, "](docs/README.md)")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "V2"), out)
 
@@ -64,7 +64,7 @@ class TestV2(support.Case):
         """Файла AGENTS.md нет — ошибка V2."""
         root = self.project()
         (root / "AGENTS.md").unlink()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "V2"), out)
 
@@ -73,7 +73,7 @@ class TestV2(support.Case):
         root = self.project()
         (root / support.LOCK_REL).unlink()
         (root / "AGENTS.md").unlink()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "V2"), out)
         self.assertFalse(support.found(out, "V3"), out)
@@ -82,18 +82,18 @@ class TestV2(support.Case):
         """V2 — ошибка обычного (быстрого) режима, не только аудита."""
         root = self.project()
         support.sub(root / "AGENTS.md", AGENTS_LINK, LIPI_README)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "V2"), out)
 
 
-class TestV3(support.Case):
+class TestV3(support.DirectCheckCase):
     """V3: правила lipi совпадают с отпечатками в .agents/lipi/lipi.lock."""
 
     def test_lipi_files_match_lock(self):
         """Свежий проект: правила совпадают с lock — V3 молчит."""
         root = self.project()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "V3"), out)
 
@@ -102,7 +102,7 @@ class TestV3(support.Case):
         root = self.project()
         target = root / support.LIPI_DIR / "README.md"
         support.w(target, target.read_text(encoding="utf-8") + "\nправка на месте\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "V3"), out)
         self.assertIn(support.localized('%s: fingerprint differs from lipi.lock', "%s: не совпадает с отпечатком lipi") % LIPI_README, out)
@@ -112,7 +112,7 @@ class TestV3(support.Case):
         """Файл lipi удалён — ошибка V3 с его путём."""
         root = self.project()
         (root / support.LIPI_DIR / "documentation.md").unlink()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "V3"), out)
         self.assertIn(support.localized('.agents/lipi/documentation.md: fingerprint differs from lipi.lock', ".agents/lipi/documentation.md: не совпадает с отпечатком lipi"),
@@ -124,7 +124,7 @@ class TestV3(support.Case):
         (root / support.LOCK_REL).unlink()
         target = root / support.LIPI_DIR / "README.md"
         support.w(target, target.read_text(encoding="utf-8") + "\nправка на месте\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "V3"), out)
 
@@ -133,7 +133,7 @@ class TestV3(support.Case):
         root = self.project()
         target = root / support.LIPI_DIR / "workflow.md"
         support.w(target, target.read_text(encoding="utf-8") + "\nправка на месте\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "V3"), out)
 
@@ -147,7 +147,7 @@ class TestV3(support.Case):
             self.assertEqual(sha256_path(root / name), digest, name)
 
 
-class TestLipiGate(support.Case):
+class TestLipiGate(support.DirectCheckCase):
     """V2/V3 работают при наличии lock-файла."""
 
     def write_empty_lock(self, root):
@@ -162,7 +162,7 @@ class TestLipiGate(support.Case):
         (root / "AGENTS.md").unlink()
         target = root / support.LIPI_DIR / "README.md"
         support.w(target, target.read_text(encoding="utf-8") + "\nправка на месте\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "V2"), out)
         self.assertFalse(support.found(out, "V3"), out)
@@ -171,7 +171,7 @@ class TestLipiGate(support.Case):
         """Пустые files дают ошибку V3 при исправном AGENTS.md."""
         root = self.project()
         self.write_empty_lock(root)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertIn(support.LOCK_REL + support.localized(': [error V3] lipi.lock has no file fingerprints. Run lipi init.', ": [ошибка V3] в lock-файле нет отпечатков "
                       "файлов lipi — выполните lipi init"), out)
@@ -182,14 +182,14 @@ class TestLipiGate(support.Case):
         root = self.project()
         self.write_empty_lock(root)
         (root / "AGENTS.md").unlink()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "V2"), out)
         self.assertEqual(code, 1, out)
 
     def test_valid_deployment_checks_silent(self):
         """В исправном развёртывании V2 и V3 молчат."""
         root = self.project()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "V2"), out)
         self.assertFalse(support.found(out, "V3"), out)
@@ -204,7 +204,7 @@ class TestLipiGate(support.Case):
         support.w(root / support.LOCK_REL, json.dumps(lock, indent=2) + "\n")
         # Правка файла с отпечатком в lock — ошибка V3, независимо от имени.
         support.wb(copy, "import sys\nsys.exit(0)\n# правка\n".encode("utf-8"))
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "V3"), out)
         self.assertIn(support.CHECK_REL + support.localized(': fingerprint differs from lipi.lock', ": не совпадает с отпечатком lipi"), out)
@@ -219,13 +219,13 @@ class TestLipiGate(support.Case):
         support.w(root / support.LOCK_REL, json.dumps(lock, indent=2) + "\n")
         target = root / support.LIPI_DIR / "README.md"
         support.w(target, target.read_text(encoding="utf-8") + "\nправка на месте\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "V3"), out)
 
 
 # @trace docs/ru/codes.md#v4
-class TestV4(support.Case):
+class TestV4(support.DirectCheckCase):
     seed_project = False
 
     def test_equal_version_matches_repeat_init(self):
@@ -280,7 +280,7 @@ class TestV4(support.Case):
         lock["files"][LIPI_README] = hashlib.sha256(b"old package rules").hexdigest()
         support.w(lockfile, json.dumps(lock))
         support.w(root / LIPI_README, "local edits")
-        status, data = support.check_json(root)
+        status, data = support.check_json_direct(root)
         self.assertEqual(status, 1, data)
         self.assertIn(("V3", LIPI_README), {(i["code"], i["file"]) for i in data["errors"]})
         warning, = [i for i in data["warnings"] if i["code"] == "V4"]
@@ -297,7 +297,7 @@ class TestV4(support.Case):
         lock["files"][LIPI_README] = hashlib.sha256(b"old rules").hexdigest()
         support.w(lockfile, json.dumps(lock))
 
-        status, data = support.check_json(root)
+        status, data = support.check_json_direct(root)
         self.assertEqual(status, 1, data)
         self.assertIn(("V3", LIPI_README), {(i["code"], i["file"]) for i in data["errors"]})
         warning, = [i for i in data["warnings"] if i["code"] == "V4"]
@@ -308,7 +308,7 @@ class TestV4(support.Case):
         status, output = support.init(root)
         self.assertEqual(status, 0, output)
         self.assertEqual(target.stat().st_mtime_ns, original_mtime)
-        status, data = support.check_json(root)
+        status, data = support.check_json_direct(root)
         self.assertEqual(status, 0, data)
         self.assertFalse(any(i["code"] == "V4" for i in data["warnings"]))
 
@@ -325,14 +325,14 @@ class TestV4(support.Case):
         cfg.update(enforce=True, codes={"V4": "error"})
         support.w(alternate, json.dumps(cfg))
 
-        status, data = support.check_json(root, "--config", str(alternate))
+        status, data = support.check_json_direct(root, "--config", str(alternate))
         self.assertEqual(status, 1, data)
         self.assertEqual([i["file"] for i in data["errors"] if i["code"] == "V4"], [target])
         self.assertFalse(any(i["code"] == "V4" for i in data["warnings"]))
 
         status, output = support.init(root)
         self.assertEqual(status, 0, output)
-        status, data = support.check_json(root, "--config", str(alternate))
+        status, data = support.check_json_direct(root, "--config", str(alternate))
         self.assertEqual(status, 0, data)
         self.assertFalse(any(i["code"] == "V4" for i in data["warnings"]))
 
@@ -340,14 +340,14 @@ class TestV4(support.Case):
         root = self.project()
         support.git_init(root)
         support.set_config(root, workflow=None)
-        status, output = support.check(root)
+        status, output = support.check_direct(root)
         self.assertEqual(status, 0, output)
         self.assertTrue(support.found(output, "V4"), output)
 
         workflow = root / "workflow"
         shutil.rmtree(workflow)
         workflow.symlink_to("workflow", target_is_directory=True)
-        status, output = support.check(root)
+        status, output = support.check_direct(root)
         self.assertEqual(status, 0, output)
         self.assertFalse(support.found(output, "V4"), output)
 
@@ -365,7 +365,7 @@ class TestV4(support.Case):
                                              ("off", "warnings", 0)):
             with self.subTest(level=level):
                 support.set_config(root, codes={"V4": level})
-                status, data = support.check_json(root)
+                status, data = support.check_json_direct(root)
                 self.assertEqual(status, expected_status, data)
                 self.assertEqual([i["file"] for i in data[key] if i["code"] == "V4"],
                                  [] if level == "off" else [support.CI_REL])
@@ -382,14 +382,14 @@ class TestV4(support.Case):
             with self.subTest(version=version):
                 lock["lipi"] = version
                 support.w(lockfile, json.dumps(lock))
-                _, data = support.check_json(root)
+                _, data = support.check_json_direct(root)
                 codes = {i["code"] for i in data["warnings"] + data["errors"]}
                 self.assertIn("V1", codes)
                 self.assertNotIn("V4", codes)
         lock["lipi"] = support.VERSION
         for files in ({}, {LIPI_README: "invalid digest"}):
             support.w(lockfile, json.dumps(dict(lock, files=files)))
-            _, data = support.check_json(root)
+            _, data = support.check_json_direct(root)
             self.assertFalse(any(i["code"] == "V4" for i in data["warnings"] + data["errors"]))
 
 
@@ -417,7 +417,7 @@ class TestInitLink(unittest.TestCase):
             self.assertEqual(self.agents(), foreign)
             self.assertIn(support.localized('Add a link to the rules in AGENTS.md', "добавьте вручную в AGENTS.md ссылку на правила"), out)
         # Сохранность файла не отменяет V2: проекту всё ещё нужна ссылка.
-        code, out = support.check(self.root, "--no-baseline")
+        code, out = support.check_direct(self.root, "--no-baseline")
         self.assertTrue(support.found(out, "V2"), out)
 
     def test_existing_link_is_not_touched(self):
@@ -446,7 +446,7 @@ class TestInitLink(unittest.TestCase):
         self.assertEqual(self.agents(), text)
         self.assertIn(support.localized('[rules](%s)', "[правила](%s)") % LIPI_README, out)
         support.w(self.root / "AGENTS.md", text + "\n[правила](%s).\n" % LIPI_README)
-        code, out = support.check(self.root, "--no-baseline")
+        code, out = support.check_direct(self.root, "--no-baseline")
         self.assertFalse(support.found(out, "V2"), out)
 
 

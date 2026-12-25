@@ -11,7 +11,7 @@ import unittest
 from tests import support
 
 
-class DocChecks(support.Case):
+class DocChecks(support.DirectCheckCase):
     """Страницы описания в проекте-пакете (docs/ — описание и справка)."""
 
     # --- весь набор: чистый проект -------------------------------------------
@@ -19,7 +19,7 @@ class DocChecks(support.Case):
     def test_clean_project_has_no_d_codes(self):
         """Чистый проект: ни одна из проверок D1–D6 не срабатывает."""
         root = self.project()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         for d in ("D1", "D2", "D3", "D4", "D5", "D6"):
             self.assertFalse(support.found(out, d), out)
@@ -30,7 +30,7 @@ class DocChecks(support.Case):
         """Ссылка ведёт в несуществующий файл: ошибка D1."""
         root = self.project()
         support.w(root / "docs" / "guide.md", "# X\n\n[a](nope.md)\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D1"), out)
         self.assertIn(support.localized('a file that does not exist', "несуществующий файл"), out)
@@ -40,7 +40,7 @@ class DocChecks(support.Case):
         root = self.project()
         support.sub(root / "docs" / "README.md",
                     "guide.md#max-discount", "guide.md#наибольшая")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D7"), out)
         self.assertIn(support.localized('without an explicit anchor', "без явного якоря"), out)
@@ -50,7 +50,7 @@ class DocChecks(support.Case):
         """Страница описания не читается как UTF-8: ошибка D1."""
         root = self.project()
         support.wb(root / "docs" / "guide.md", b"\xff\xfe\x00")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D1"), out)
         self.assertIn(support.localized('cannot read the file as UTF-8', "не читается как UTF-8"), out)
@@ -61,7 +61,7 @@ class DocChecks(support.Case):
         """Якорь с недопустимыми символами (Max_Discount): ошибка D2."""
         root = self.project()
         support.sub(root / "docs" / "guide.md", "max-discount", "Max_Discount")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D2"), out)
 
@@ -70,7 +70,7 @@ class DocChecks(support.Case):
         root = self.project()
         support.sub(root / "docs" / "guide.md",
                     "Текст.", "Текст. <a id=\"max-discount\"></a>")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D2"), out)
         self.assertIn(support.localized('is repeated in the file', "повторяется в файле"), out)
@@ -87,7 +87,7 @@ class DocChecks(support.Case):
                     "| Скидки | [Скидки](guide.md#max-discount) |",
                     "| Скидки | [Скидки](guide.md#section-1) |\n"
                     "| Другое | [Другое](other.md#section-1) |")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D2"), out)
 
@@ -95,7 +95,7 @@ class DocChecks(support.Case):
         """Два заголовка с одинаковым slug на странице: предупреждение D2."""
         root = self.project()
         support.sub(root / "docs" / "guide.md", "Текст.", "Текст.\n\n## Наибольшая\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertTrue(support.found(out, "D2"), out)
         self.assertIn("slug", out)
@@ -109,7 +109,7 @@ class DocChecks(support.Case):
                     "| Скидки | [Скидки](guide.md#max-discount) |",
                     "| Скидки | [Скидки](guide.md#max-discount) |\n"
                     "| Другое | [Другое](other.md#other-anchor) |")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D2"), out)
 
@@ -121,7 +121,7 @@ class DocChecks(support.Case):
         support.w(root / "docs" / "guide.md",
                   "# Скидки\n\n## Наибольшая <a id=\"max-discount\"></a>\n\nТекст.\n"
                   + "строка\n" * 400)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D3"), out)
 
@@ -131,14 +131,14 @@ class DocChecks(support.Case):
         support.w(root / "docs" / "guide.md",
                   "# Скидки\n\n## Наибольшая <a id=\"max-discount\"></a>\n\nТекст.\n"
                   + "б" * 30000 + "\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D3"), out)
 
     def test_d3_regular_page_passes(self):
         """Обычная страница укладывается в пределы: D3 не срабатывает."""
         root = self.project()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D3"), out)
 
@@ -149,7 +149,7 @@ class DocChecks(support.Case):
                   "# Скидки\n\n## Наибольшая <a id=\"max-discount\"></a>\n\nТекст.\n"
                   + "строка\n" * 400)
         support.set_config(root, limits={"docs_lines": 0, "docs_bytes": 0})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D3"), out)
 
@@ -168,7 +168,7 @@ class DocChecks(support.Case):
         root = self.project()
         self.big_releases_page(root)
         support.set_config(root, release_notes="releases.md")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D3"), out)
 
@@ -176,7 +176,7 @@ class DocChecks(support.Case):
         """Без ключа release_notes та же страница даёт D3."""
         root = self.project()
         self.big_releases_page(root)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D3"), out)
 
@@ -184,7 +184,7 @@ class DocChecks(support.Case):
         """Файла из release_notes нет — не ошибка: пропускать нечего."""
         root = self.project()
         support.set_config(root, release_notes="nope.md")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D3"), out)
 
@@ -193,7 +193,7 @@ class DocChecks(support.Case):
         root = self.project()
         self.big_releases_page(root, "[нет такой](nope.md)\n\n")
         support.set_config(root, release_notes="releases.md")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D1"), out)
         self.assertFalse(support.found(out, "D3"), out)
@@ -204,7 +204,7 @@ class DocChecks(support.Case):
         """Страница без ссылки из указателя: ошибка D4."""
         root = self.project()
         support.w(root / "docs" / "orphan.md", "# Сирота\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D4"), out)
         self.assertIn(support.localized('is unreachable', "недостижима"), out)
@@ -213,7 +213,7 @@ class DocChecks(support.Case):
         """Нет указателя docs/README.md: ошибка D4."""
         root = self.project()
         (root / "docs" / "README.md").unlink()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D4"), out)
         self.assertIn(support.localized('missing README.md index', "нет указателя README.md"), out)
@@ -221,7 +221,7 @@ class DocChecks(support.Case):
     def test_d4_all_pages_reachable(self):
         """Каждая страница достижима из указателя: D4 не срабатывает."""
         root = self.project()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D4"), out)
 
@@ -231,11 +231,11 @@ class DocChecks(support.Case):
         page = root / "docs/guide.md"
         support.w(page, page.read_text() + "\n```markdown\n<!-- covers: missing.md#rule -->\n```\n"
                   + "\nПример: `<!-- covers: missing.md#rule -->`.\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D6"), out)
         support.w(page, page.read_text() + "\n<!-- covers: missing.md#rule -->\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D6"), out)
         self.assertFalse(support.found(out, "T1"), out)
@@ -247,7 +247,7 @@ class DocChecks(support.Case):
         root = self.project()
         support.sub(root / "docs" / "guide.md",
                     "Текст.", "[план](../workflow/README.md)")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D5"), out)
 
@@ -259,12 +259,12 @@ class DocChecks(support.Case):
                     "| Скидки | [Скидки](guide.md#max-discount) |",
                     "| Скидки | [Скидки](guide.md#max-discount) |\n"
                     "| Другое | [Другое](other.md) |")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D5"), out)
 
 
-class AppDocChecks(support.Case):
+class AppDocChecks(support.DirectCheckCase):
     """Справка и описание системы в приложении (--type app)."""
     base_args = ("--type", "app")
 
@@ -290,7 +290,7 @@ class AppDocChecks(support.Case):
         """covers полной формы (страница и якорь существуют): D6 не срабатывает."""
         root = self.project()
         self.help_page(root, "help.md", "docs/development/README.md#processes")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D6"), out)
 
@@ -298,7 +298,7 @@ class AppDocChecks(support.Case):
         """covers указывает на несуществующую страницу: ошибка D6."""
         root = self.project()
         self.help_page(root, "help.md", "docs/development/nope.md#processes")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D6"), out)
         self.assertIn(support.localized('no page docs/development/nope.md', "нет страницы docs/development/nope.md"), out)
@@ -307,7 +307,7 @@ class AppDocChecks(support.Case):
         """Страница есть, а якоря на ней нет: ошибка D6."""
         root = self.project()
         self.help_page(root, "help.md", "docs/development/README.md#no-such")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D6"), out)
         self.assertIn(support.localized('page docs/development/README.md has no anchor "no-such"', "на странице docs/development/README.md нет якоря «no-such»"), out)
@@ -316,7 +316,7 @@ class AppDocChecks(support.Case):
         """covers разрешается и на страницу справки вне описания системы."""
         root = self.project()
         self.help_page(root, "help.md", "docs/README.md#start")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D6"), out)
 
@@ -324,7 +324,7 @@ class AppDocChecks(support.Case):
         """Один якорь без пути: D6, даже если он единственный."""
         root = self.project()
         self.help_page(root, "help.md", "processes")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D6"), out)
         self.assertIn(support.localized('in the form path/page.md#anchor or TYPE-number', "неверная форма"), out)
@@ -333,7 +333,7 @@ class AppDocChecks(support.Case):
         """Старая форма, такого якоря нет: D6 требует страницу, без подсказки."""
         root = self.project()
         self.help_page(root, "help.md", "no-such")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D6"), out)
         self.assertIn(support.localized('in the form path/page.md#anchor or TYPE-number', "неверная форма"), out)
@@ -344,7 +344,7 @@ class AppDocChecks(support.Case):
         root = self.project()
         self.second_descr_page(root)
         self.help_page(root, "help.md", "processes")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D6"), out)
         self.assertIn(support.localized('in the form path/page.md#anchor or TYPE-number', "неверная форма"), out)
@@ -363,7 +363,7 @@ class AppDocChecks(support.Case):
         support.commit(root)
         support.sub(root / "docs" / "development" / "rules.md", "Текст.", "Изменено.")
         support.git(root, "add", "docs/development/rules.md")
-        code, out = support.check(root, "--staged")
+        code, out = support.check_direct(root, "--staged")
         self.assertEqual(code, 0, out)
         warned = [line for line in out.split("\n")
                   if support.found(line, "T2")]

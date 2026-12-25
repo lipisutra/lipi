@@ -1,6 +1,6 @@
 """test_audit.py — проверки A1–A5: расширенный аудит (--audit).
 
-Каждый тест берёт копию «правильного» проекта из support.Case (init + seed
+Каждый тест берёт копию «правильного» проекта из support.DirectCheckCase (init + seed
 один раз на класс) и ломает что-то одно; у каждого кода есть обе стороны:
 нарушение, которое аудит обязан поймать, и чистый проект без этого кода.
 
@@ -13,7 +13,7 @@ import unittest
 from tests import support
 
 
-class AuditTests(support.Case):
+class AuditTests(support.DirectCheckCase):
     """A1–A4: план pln-001, замечание iss-001 и метка из support.seed."""
 
     # --- A1: залежавшиеся работы ------------------------------------------------
@@ -23,7 +23,7 @@ class AuditTests(support.Case):
         root = self.project()
         support.header_set(root, "pln", {"Status": "in progress",
                                          "Updated": "2000-01-01"})
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A1"), out)
 
     def test_a1_plan_waiting_review(self):
@@ -31,7 +31,7 @@ class AuditTests(support.Case):
         root = self.project()
         support.header_set(root, "pln", {"Status": "pending acceptance",
                                          "Updated": "2000-01-01"})
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A1"), out)
 
     def test_a1_stale_issue(self):
@@ -39,12 +39,12 @@ class AuditTests(support.Case):
         root = self.project()
         support.header_set(root, "iss", {"Status": "in progress",
                                          "Updated": "2000-01-01"})
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A1"), out)
 
     def test_a1_fresh_project(self):
         """A1 не срабатывает: свежие даты в правильном проекте."""
-        code, out = support.check(self.project(), "--audit")
+        code, out = support.check_direct(self.project(), "--audit")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "A1"))
 
@@ -55,12 +55,12 @@ class AuditTests(support.Case):
         root = self.project()
         p = support.doc(root, "pln")
         support.w(p, p.read_text(encoding="utf-8") + "строка\n" * 700)
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A2"), out)
 
     def test_a2_short_work_doc(self):
         """A2 не срабатывает: короткий документ."""
-        code, out = support.check(self.project(), "--audit")
+        code, out = support.check_direct(self.project(), "--audit")
         self.assertFalse(support.found(out, "A2"), out)
 
     # --- A3: точка входа без метки ------------------------------------------------
@@ -70,7 +70,7 @@ class AuditTests(support.Case):
         root = self.project()
         support.set_config(root, entry=["def entry"])
         support.w(root / "src" / "app.py", "def entry_point():\n    return 1\n")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A3"), out)
 
     def test_a3_tag_above_entry(self):
@@ -79,7 +79,7 @@ class AuditTests(support.Case):
         support.set_config(root, entry=["def entry"])
         support.w(root / "src" / "app.py",
                   "# %s docs/guide.md#max-discount\ndef entry_point():\n    return 1\n" % support.TAG)
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertFalse(support.found(out, "A3"), out)
 
     def test_a3_test_files_ignored(self):
@@ -88,7 +88,7 @@ class AuditTests(support.Case):
         support.set_config(root, entry=["def entry"])
         support.w(root / "src" / "test_app.py", "def entry_point():\n    return 1\n")
         support.w(root / "tests" / "app.py", "def entry_point():\n    return 1\n")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertFalse(support.found(out, "A3"), out)
 
     # --- A4: код под меткой менялся позже описания -------------------------------
@@ -102,7 +102,7 @@ class AuditTests(support.Case):
         support.commit(root, date="2026-01-03T10:00:00")
         support.sub(root / "docs" / "guide.md", "Текст.", "Текст. Изменено.")
         support.commit(root, date="2026-01-02T10:00:00")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A4"), out)
         self.assertIn("2026-01-03", out)
         self.assertIn("2026-01-02", out)
@@ -116,7 +116,7 @@ class AuditTests(support.Case):
         support.commit(root, date="2026-01-01T10:00:00")
         support.sub(root / "docs" / "guide.md", "Текст.", "Текст. Изменено.")
         support.commit(root, date="2026-01-03T10:00:00")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "A4"))
 
@@ -139,7 +139,7 @@ class AuditTests(support.Case):
         support.w(moved, region)
         self.assertEqual(support.commit(root, date="2026-01-01T11:00:00+00:00")[0], 0)
         with self.subTest(stage="move"):
-            code, out = support.check(root, "--audit")
+            code, out = support.check_direct(root, "--audit")
             self.assertEqual(code, 0, out)
             self.assertFalse(support.found(out, "A4"), out)
 
@@ -147,7 +147,7 @@ class AuditTests(support.Case):
         self.assertEqual(support.commit(root, date="2026-01-01T12:00:00+00:00")[0], 0)
         _, code_commit = support.git(root, "rev-parse", "--short", "HEAD")
         with self.subTest(stage="semantic change"):
-            code, out = support.check(root, "--audit")
+            code, out = support.check_direct(root, "--audit")
             self.assertEqual(code, 0, out)
             self.assertTrue(support.found(out, "A4"), out)
             self.assertIn("src/discount.py", out)
@@ -170,14 +170,14 @@ class AuditTests(support.Case):
         support.w(source, marked)
         self.assertEqual(support.commit(root, date="2026-01-01T11:00:00+00:00")[0], 0)
         with self.subTest(stage="new marker"):
-            code, out = support.check(root, "--audit")
+            code, out = support.check_direct(root, "--audit")
             self.assertEqual(code, 0, out)
             self.assertFalse(support.found(out, "A4"), out)
 
         support.sub(source, "return max(o)", "return max(o) + 1")
         self.assertEqual(support.commit(root, date="2026-01-01T12:00:00+00:00")[0], 0)
         with self.subTest(stage="semantic change"):
-            code, out = support.check(root, "--audit")
+            code, out = support.check_direct(root, "--audit")
             self.assertEqual(code, 0, out)
             self.assertTrue(support.found(out, "A4"), out)
 
@@ -191,13 +191,13 @@ class AuditTests(support.Case):
         self.assertEqual(support.commit(root, date="2026-01-01T09:00:00+00:00")[0], 0)
         support.sub(root / "docs/guide.md", "Текст.", "Текст. Проверено.")
         self.assertEqual(support.commit(root, date="2026-01-01T10:00:00+00:00")[0], 0)
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "A4"), out)
 
         support.sub(source, "return max(o)", "return max(o) + 1")
         self.assertEqual(support.commit(root, date="2026-01-01T11:00:00+00:00")[0], 0)
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertEqual(code, 0, out)
         self.assertTrue(support.found(out, "A4"), out)
         self.assertIn("src/order.py", out)
@@ -212,14 +212,14 @@ class AuditTests(support.Case):
         support.sub(root / "src/order.py", "max(o)", "max( o )")
         self.assertEqual(support.commit(root, date="2026-01-01T11:00:00+00:00")[0], 0)
         with self.subTest(stage="whitespace"):
-            code, out = support.check(root, "--audit")
+            code, out = support.check_direct(root, "--audit")
             self.assertEqual(code, 0, out)
             self.assertFalse(support.found(out, "A4"), out)
 
         support.sub(root / "src/order.py", "max( o )", "max( o ) + 1")
         self.assertEqual(support.commit(root, date="2026-01-01T12:00:00+00:00")[0], 0)
         with self.subTest(stage="semantic change"):
-            code, out = support.check(root, "--audit")
+            code, out = support.check_direct(root, "--audit")
             self.assertEqual(code, 0, out)
             self.assertTrue(support.found(out, "A4"), out)
 
@@ -235,13 +235,13 @@ class AuditTests(support.Case):
                 support.commit(root, date="2026-01-01T10:00:00")
                 support.sub(root / "src/extra.py", "return 0", "return 1")
                 support.commit(root, date="2026-01-03T10:00:00")
-                code, out = support.check(root, "--audit")
+                code, out = support.check_direct(root, "--audit")
                 self.assertEqual(code, 0, out)
                 self.assertEqual(support.found(out, "A4"), "#" in target, out)
                 if "#" in target:
                     support.sub(root / ".agents/local.md", "Текст.", "Новый текст.")
                     support.commit(root, date="2026-01-04T10:00:00")
-                    code, out = support.check(root, "--audit")
+                    code, out = support.check_direct(root, "--audit")
                     self.assertEqual(code, 0, out)
                     self.assertFalse(support.found(out, "A4"), out)
 
@@ -259,11 +259,11 @@ class AuditTests(support.Case):
         support.header_set(root, "pln", {"Status": "new",
                                          "Created": self._date(-4),
                                          "Updated": self._date(-3)})
-        support.reindex(root)
+        support.check_direct(root, "--write-index")
         support.commit(root, "PLN-001: начинаю", date=self._date(-2) + "T10:00:00")
         support.sub(root / "docs" / "guide.md", "Текст.", "Текст. Ещё.")
         support.commit(root, "PLN-001: продолжаю", date=self._date(-1) + "T10:00:00")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A5"), out)
         self.assertIn(support.localized('work is underway, but the status has not been updated', "работа идёт, статус не обновлён"), out)
         self.assertIn(support.localized('commits after %s: 2', "2 коммита после %s") % self._date(-3), out)
@@ -278,9 +278,9 @@ class AuditTests(support.Case):
         support.header_set(root, "pln", {"Status": "deferred",
                                          "Created": self._date(-4),
                                          "Updated": self._date(-3)})
-        support.reindex(root)
+        support.check_direct(root, "--write-index")
         support.commit(root, "PLN-001: всё же делаем", date=self._date(-2) + "T10:00:00")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A5"), out)
         self.assertIn(support.localized('work is underway, but the status has not been updated', "работа идёт, статус не обновлён"), out)
         self.assertIn(support.localized('commits after %s: 1', "1 коммит после %s") % self._date(-3), out)
@@ -294,11 +294,11 @@ class AuditTests(support.Case):
                                          "Updated": self._date(-3)})
         support.sub(support.doc(root, "pln"), "- Status: completed",
                     "- Status: completed\n- Result: сделано")
-        support.reindex(root)
+        support.check_direct(root, "--write-index")
         support.commit(root, "PLN-001: постскриптум", date=self._date(-2) + "T10:00:00")
         support.sub(root / "docs" / "guide.md", "Текст.", "Текст. Ещё.")
         support.commit(root, "pln-001: ещё", date=self._date(-1) + "T10:00:00")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A5"), out)
         self.assertIn(support.localized('the work item is closed, but commits continue', "работа закрыта, коммиты продолжаются"), out)
         self.assertIn(support.localized('commits after %s: 2', "2 коммита после %s") % self._date(-3), out)
@@ -312,9 +312,9 @@ class AuditTests(support.Case):
                                          "Updated": self._date(-3)})
         support.sub(support.doc(root, "iss"), "- Status: closed",
                     "- Status: closed\n- Result: исправлено")
-        support.reindex(root)
+        support.check_direct(root, "--write-index")
         support.commit(root, "ISS-001: казалось бы", date=self._date(-2) + "T10:00:00")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A5"), out)
         self.assertIn(support.localized('the work item is closed, but commits continue', "работа закрыта, коммиты продолжаются"), out)
 
@@ -324,13 +324,13 @@ class AuditTests(support.Case):
         support.git_init(root)
         support.header_set(root, "pln", {"Created": self._date(-4),
                                          "Updated": self._date(-3)})
-        support.reindex(root)
+        support.check_direct(root, "--write-index")
         support.commit(root, "PLN-0011: другой номер", date=self._date(-2) + "T10:00:00")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertFalse(support.found(out, "A5"), out)
         support.sub(root / "docs" / "guide.md", "Текст.", "Текст. Ещё.")
         support.commit(root, "pln-001: этот считается", date=self._date(-1) + "T10:00:00")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertTrue(support.found(out, "A5"), out)
         self.assertIn(support.localized('commits after %s: 1', "1 коммит после %s") % self._date(-3), out)
 
@@ -340,17 +340,17 @@ class AuditTests(support.Case):
         support.git_init(root)
         support.header_set(root, "pln", {"Created": self._date(-5),
                                          "Updated": self._date(-2)})
-        support.reindex(root)
+        support.check_direct(root, "--write-index")
         support.commit(root, "PLN-001: в тот же день", date=self._date(-2) + "T10:00:00")
         support.sub(root / "docs" / "guide.md", "Текст.", "Текст. Ещё.")
         support.commit(root, "PLN-001: днём раньше", date=self._date(-3) + "T10:00:00")
-        code, out = support.check(root, "--audit")
+        code, out = support.check_direct(root, "--audit")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "A5"), out)
 
     def test_a5_without_git(self):
         """A5 нет и ошибок нет: корень проекта — не git-репозиторий."""
-        code, out = support.check(self.project(), "--audit")
+        code, out = support.check_direct(self.project(), "--audit")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "A5"), out)
 

@@ -1,8 +1,7 @@
 """test_workflow.py — проверки W1–W9: рабочие материалы и их шапки.
 
-Каждый тест берёт копию «правильного» проекта из support.Case (init + seed
-один раз на класс) и ломает что-то одно; у каждого кода есть обе стороны:
-нарушение, которое чекер обязан поймать, и чистый проект с кодом 0.
+Каждый тест берёт копию проекта из support.DirectCheckCase (init + seed
+один раз на класс). Проверяем и нарушения, и чистый проект с кодом 0.
 
 Запуск из корня lipi:
     python3 -m unittest discover -s tests -p "test_workflow.py" -v
@@ -45,23 +44,36 @@ class WorkflowFormatTest(unittest.TestCase):
 class WorkflowTests(support.DirectCheckCase):
     """W1–W9: план pln-001 и замечание iss-001 из support.seed."""
 
+    def test_clean_workflow_names_numbers_and_headers(self):
+        """W1–W3: у документов правильные имена, уникальные номера и полные шапки."""
+        code, out = support.check_direct(self.project())
+        self.assertEqual(code, 0, out)
+        for rule in ("W1", "W2", "W3"):
+            with self.subTest(rule=rule):
+                self.assertFalse(support.found(out, rule), out)
+
     # --- W1: имя, тип и каталог рабочего документа -----------------------------
 
     def test_w1_bad_file_names(self):
         """W1: имя не по формату, папка без readme, чужой каталог, не-UTF-8."""
         root = self.project()
-        support.w(support.doc(root, "pln").parent / "staryy-plan.md", "# X\n")
-        support.w(support.doc(root, "pln").parent / "pln-009-tema" / "extra.md", "текст\n")
-        support.w(support.doc(root, "iss").parent / "pln-005-ne-tam.md", "# Не там\n")
-        support.wb(support.doc(root, "pln").parent / "pln-010-krivo.md", b"\xff\xfe# X")
-        code, out = support.check_direct(root)
-        self.assertTrue(support.found(out, "W1"), out)
+        plans = support.doc(root, "pln").parent
+        bad_name = plans / "staryy-plan.md"
+        missing_main = plans / "pln-009-tema"
+        wrong_dir = support.doc(root, "iss").parent / "pln-005-ne-tam.md"
+        bad_encoding = plans / "pln-010-krivo.md"
+        support.w(bad_name, "# X\n")
+        support.w(missing_main / "extra.md", "текст\n")
+        support.w(wrong_dir, "# Не там\n")
+        support.wb(bad_encoding, b"\xff\xfe# X")
 
-    def test_w1_seed_clean(self):
-        """W1 не срабатывает: правильный проект проходит с кодом 0."""
-        code, out = support.check_direct(self.project())
-        self.assertEqual(code, 0, out)
-        self.assertFalse(support.found(out, "W1"))
+        code, data = support.check_json_direct(root)
+        self.assertEqual(code, 1, data)
+        self.assertCountEqual(
+            [(item["code"], item["file"]) for item in data["errors"]],
+            [("W1", path.relative_to(root).as_posix())
+             for path in (bad_name, missing_main, wrong_dir, bad_encoding)],
+        )
 
     # --- W2: уникальность номера -----------------------------------------------
 
@@ -73,12 +85,6 @@ class WorkflowTests(support.DirectCheckCase):
                   "- Updated: 2026-01-01\n- Status: new\n\nТекст.\n")
         code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W2"), out)
-
-    def test_w2_seed_clean(self):
-        """W2 не срабатывает: номера в правильном проекте уникальны."""
-        code, out = support.check_direct(self.project())
-        self.assertEqual(code, 0, out)
-        self.assertFalse(support.found(out, "W2"))
 
     # --- W3: шапка: даты, статус, вид замечания --------------------------------
 
@@ -138,12 +144,6 @@ class WorkflowTests(support.DirectCheckCase):
         support.header_set(root, "iss", {"Kind": "никакой"})
         code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W3"), out)
-
-    def test_w3_valid_header(self):
-        """W3 не срабатывает: правильная шапка проходит с кодом 0."""
-        code, out = support.check_direct(self.project())
-        self.assertEqual(code, 0, out)
-        self.assertFalse(support.found(out, "W3"))
 
     # --- W4: итог у завершённой работы ------------------------------------------
 
