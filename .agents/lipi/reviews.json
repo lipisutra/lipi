@@ -230,6 +230,25 @@
       }
     },
     {
+      "head": "de9a4f59e2e95e376d3d569505c17f11347db7ad",
+      "id": "5257df555c1882e648480ff337f1d2b8f4bbd4b900fd4e9ebe89b341a6fc759d",
+      "reason": "В обеих фикстурах обратные метки через engine добавляют код двух соседей по read. A4 считает только местные связи, а неотслеживаемые файлы соседей дают dirty и исключают воспроизводимость.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:29:21Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_repos_performance.py",
+        "sha256": "0caf17ad4900bdca867d6637b6259150822c03ce92f8f64b02fb1a0a719e3f17"
+      },
+      "target": {
+        "anchor": "repos",
+        "kind": "anchor",
+        "path": "docs/ru/slice.md",
+        "sha256": "c00f42265c4ac7f07fdeed4463d6f2fcb6c692aafdf819f38e903753cd087f40"
+      }
+    },
+    {
       "head": "ea6e312f0a0e77a09ccb874c7fb1667941e81a3c",
       "id": "55b8a53f7efc2bd489e11bd4444c485503a4df3a1560851fb7f618bfb9d53699",
       "reason": "Пустые папки планов по-прежнему пропускаются для местного и внешнего workflow. После добавления файлов тест получает тот же набор W1. Изменён только вызов чекера.",
@@ -759,6 +778,25 @@
         "kind": "anchor",
         "path": "docs/ru/slice-search.md",
         "sha256": "bd67278e52c9ab28677c57a3204bd483a31e6cc4813b9daadfbca922715cd804"
+      }
+    },
+    {
+      "head": "de9a4f59e2e95e376d3d569505c17f11347db7ad",
+      "id": "f04f87d6eee788eb3a0755e2d6bb996bdbfef006d9d62106f13fedcf2c68a164",
+      "reason": "Карта относит обратные метки к слоям api, core::domain и client::ui даже при незакоммиченных файлах соседей. На двух размерах сверены числа по каждому слою и dirty всех трёх источников.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:29:23Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_repos_performance.py",
+        "sha256": "0caf17ad4900bdca867d6637b6259150822c03ce92f8f64b02fb1a0a719e3f17"
+      },
+      "target": {
+        "anchor": "repos",
+        "kind": "anchor",
+        "path": "docs/ru/map.md",
+        "sha256": "3a26d4f6cf1358ac7413233dda40adf0bfe8c29810c3f172c151a991055ad62d"
       }
     },
     {

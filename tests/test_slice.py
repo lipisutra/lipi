@@ -6,10 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests import support
-
-
-TARGET = "docs/pricing.md#threshold"
+from tests import slice_fixtures, support
+from tests.slice_fixtures import TARGET
 
 
 class SliceContract(unittest.TestCase):
@@ -27,23 +25,11 @@ class SliceContract(unittest.TestCase):
     def config(self, **values):
         support.set_config(self.root, **values)
 
-    def section(self, name="threshold", text="Порог скидки."):
-        self.write("docs/pricing.md", '# Цены\n\n## Порог скидки <a id="%s"></a>\n\n%s\n' % (name, text))
+    def section(self, *args, **kwargs):
+        slice_fixtures.write_section(self.root, *args, **kwargs)
 
-    def work(self, kind, number, status, body="", title=None, outcome=""):
-        target = "%s-%03d" % (kind.upper(), number)
-        directory = support.TYPE_DIRS[kind.lower()] + ("" if kind == "adr" else "/2026")
-        path = "workflow/%s/%s-item.md" % (directory, target.lower())
-        header = ["# " + (title or target), "", "- Created: 2026-10-03",
-                  "- Updated: 2026-10-03"]
-        if kind != "aud":
-            header.append("- Status: " + status)
-            if status in ("completed", "canceled", "closed", "superseded", "rejected"):
-                header.append("- Closed: 2026-10-03")
-        if outcome:
-            header.append("- Result: " + outcome)
-        self.write(path, "\n".join(header) + "\n\n" + body + "\n")
-        return path
+    def work(self, *args, **kwargs):
+        return slice_fixtures.write_work(self.root, *args, **kwargs)
 
     def mark(self, path, target=TARGET, symbol="def discount():", line=1, extra=()):
         self.write(path, "\n" * (line - 1) + "\n".join(
@@ -872,78 +858,29 @@ class SliceContract(unittest.TestCase):
                     self.assertEqual(code, 2, out)
                     self.assertIn("C1", out)
 
-    def profile_project(self):
-        """Forty commits: old moves, refreshed docs and twenty newer implementations."""
-        self.section()
-        functions = {}
-        locations = {n: n for n in range(1000)}
-
-        def write_module(module, function):
-            self.write("src/module_%04d.py" % module,
-                       '"""Permanent module %04d: pricing integration boundary."""\n\n' % module +
-                       "# %s %s\n" % (support.TAG, TARGET) + functions[function])
-
-        for n in range(1000):
-            functions[n] = ("def discount_%04d(amount):\n" % n +
-                            "    subtotal_%04d = amount * 2\n" % n +
-                            "    allowance_%04d = subtotal_%04d // 10\n" % (n, n) +
-                            "    remainder_%04d = subtotal_%04d - allowance_%04d\n" % (n, n, n) +
-                            "    delivery_%04d = remainder_%04d // 100\n" % (n, n) +
-                            "    adjusted_%04d = remainder_%04d + delivery_%04d\n" % (n, n, n) +
-                            "    return adjusted_%04d + %d\n" % (n, n))
-            write_module(n, n)
-        for n in range(99):
-            self.write("docs/page_%03d.md" % n, '# Page %d <a id="page-%d"></a>\n' % (n, n))
-        for n in range(300):
-            self.work("iss", n + 1, "open")
-        support.git_init(self.root)
-        code, out = support.commit(self.root, "initial", date="2026-10-03T18:40:00+00:00")
-        self.assertEqual(code, 0, out)
-        for n in range(18):
-            other = 500 + n
-            left, right = locations[n], locations[other]
-            write_module(left, other)
-            write_module(right, n)
-            locations[n], locations[other] = right, left
-            message = "move discount_%04d and discount_%04d between existing modules" % (n, other)
-            code, out = support.commit(self.root, message, date="2026-10-04T09:%02d:00+00:00" % n)
-            self.assertEqual(code, 0, out)
-        self.section(text="Порог скидки. Описание актуализировано после переноса реализаций.")
-        code, out = support.commit(self.root, "refresh description after old moves", date="2026-11-01T09:00:00+00:00")
-        self.assertEqual(code, 0, out)
-        for n in range(20):
-            functions[n] = functions[n].replace("amount * 2", "amount * 3")
-            write_module(locations[n], n)
-            code, out = support.commit(self.root, "change discount_%04d semantics" % n,
-                                       date="2026-11-12T09:%02d:00+00:00" % n)
-            self.assertEqual(code, 0, out)
-        code, out = support.git(self.root, "rev-list", "--count", "HEAD")
-        self.assertEqual(code, 0, out)
-        self.assertEqual(int(out), 40)
-        return locations
-
-    def profile_mass_move(self, locations):
+    def profile_mass_move(self, locations, size):
         """Move every implementation to the next existing file, keeping file headers."""
         bodies = {}
         for function, module in locations.items():
             path = self.root / ("src/module_%04d.py" % module)
             bodies[function] = path.read_text().splitlines(keepends=True)[3:]
-        moved = {function: (module + 1) % 1000 for function, module in locations.items()}
+        moved = {function: (module + 1) % size.places for function, module in locations.items()}
         for function, module in moved.items():
             path = self.root / ("src/module_%04d.py" % module)
             header = path.read_text().splitlines(keepends=True)[:3]
             self.write(str(path.relative_to(self.root)), "".join(header + bodies[function]))
-        code, out = support.commit(self.root, "rotate all thousand implementations between existing modules",
+        code, out = support.commit(self.root, "rotate all implementations between existing modules",
                                    date="2026-11-13T09:00:00+00:00")
         self.assertEqual(code, 0, out)
         code, out = support.git(self.root, "rev-list", "--count", "HEAD")
         self.assertEqual(code, 0, out)
-        self.assertEqual(int(out), 41)
+        self.assertEqual(int(out), size.commits + 1)
         return moved
 
-    def assert_profile_result(self, result, locations, scenario="normal"):
-        checked = 996 if scenario == "normal" else 16
-        self.assertEqual(result["checks"]["staleness"], {"state": "partial", "checked": checked, "total": 1000})
+    def assert_profile_result(self, result, locations, size, scenario):
+        # The exact pass inspects 16 of 20 changed files, or 16 of all files after rotation.
+        checked = size.places - 4 if scenario == "normal" else 16
+        self.assertEqual(result["checks"]["staleness"], {"state": "partial", "checked": checked, "total": size.places})
         self.assertTrue(result["incomplete"])
         self.assertIn("staleness-partial", [n["code"] for n in result["notes"]])
         stale = [s for s in self.items(result, "signals") if s["code"] == "A4"]
@@ -958,20 +895,21 @@ class SliceContract(unittest.TestCase):
             path = self.root / ("src/module_%04d.py" % locations[function])
             self.assertIn("def discount_%04d(amount):" % function, path.read_text())
         self.assertEqual(result["summary"]["warnings"], len(expected))
-        self.assertEqual(result["summary"]["code"], 1000)
+        self.assertEqual(result["summary"]["code"], size.places)
         self.assertLessEqual(self.content_size(result), 60)
 
     def test_local_profile_thousand_code_hundred_docs_three_hundred_work(self):
-        locations = self.profile_project()
+        size = slice_fixtures.profile_size()
+        locations = slice_fixtures.build_profile(self.root, size)
         for scenario in ("normal", "after-move"):
             with self.subTest(scenario=scenario):
                 if scenario == "after-move":
-                    locations = self.profile_mass_move(locations)
+                    locations = self.profile_mass_move(locations, size)
                 with support.time_budget(self, f"local slice: {scenario}"):
                     code, out = support.cli(self.root, "slice", TARGET, "--format", "json")
                 self.assertEqual(code, 0, out)
                 result = json.loads(out)
-                self.assert_profile_result(result, locations, scenario)
+                self.assert_profile_result(result, locations, size, scenario)
 
 
 if __name__ == "__main__":

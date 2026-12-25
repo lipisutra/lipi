@@ -73,10 +73,15 @@ def freeze_workflow_clock(stamp, utc_offset=0):
     return patch("lipi.checker.workflow_layout.datetime", **{"now.side_effect": now})
 
 
+def timing_enabled():
+    """Use the full workloads and enforce the CLI budget on the same runner."""
+    return os.environ.get("LIPI_TEST_TIMING") == "1"
+
+
 @contextmanager
 def time_budget(test, label):
     """Enforce the two-second CLI budget on the selected CI runner."""
-    if os.environ.get("LIPI_TEST_TIMING") != "1":
+    if not timing_enabled():
         yield
         return
     started = time.monotonic()
