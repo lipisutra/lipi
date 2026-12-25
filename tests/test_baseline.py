@@ -46,7 +46,7 @@ def error_with(data, code):
     return next(e for e in data["errors"] if e["code"] == code)
 
 
-class TestBaselineCommands(support.Case):
+class TestBaselineCommands(support.DirectCheckCase):
     """baseline создаёт, перезаписывает и сортирует линию; предупреждения не в линии."""
 
     def test_baseline_creates_sorted_file(self):
@@ -54,9 +54,9 @@ class TestBaselineCommands(support.Case):
         root = self.project()
         add_link(root, "nope.md")
         add_long_page(root)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
-        code, out = support.check(root, "baseline")
+        code, out = support.check_direct(root, "baseline")
         self.assertEqual(code, 0, out)
         self.assertIn(support.localized('baseline written', "базовая линия записана"), out)
         data = json.loads(baseline_path(root).read_text(encoding="utf-8"))
@@ -67,17 +67,17 @@ class TestBaselineCommands(support.Case):
         ])
         # записи отсортированы по (code, file, subject): повторный запуск не меняет файл
         text = baseline_path(root).read_text(encoding="utf-8")
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         self.assertEqual(baseline_path(root).read_text(encoding="utf-8"), text)
 
     def test_baseline_rewrites_after_fix(self):
         """baseline перезаписывает линию: исправленная ошибка из неё уходит."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         self.assertEqual(len(entries(root)), 1)
         support.sub(root / "docs" / "guide.md", " [a](nope.md)", "")
-        code, out = support.check(root, "baseline")
+        code, out = support.check_direct(root, "baseline")
         self.assertEqual(code, 0, out)
         self.assertEqual(entries(root), [])
 
@@ -86,10 +86,10 @@ class TestBaselineCommands(support.Case):
         root = self.project()
         support.sub(root / "docs" / "guide.md", "Текст.",
                     "Текст.\n\n## Наибольшая\n")
-        code, out = support.check(root, "baseline")
+        code, out = support.check_direct(root, "baseline")
         self.assertEqual(code, 0, out)
         self.assertEqual(entries(root), [])
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertTrue(support.found(out, "D2"), out)
         self.assertIn(support.localized('in the baseline: 0, fixed: 0', "в базовой линии 0, исправлено 0"), out)
@@ -105,7 +105,7 @@ class TestBaselineCommands(support.Case):
         self.assertEqual(code, 0, out)
 
 
-class TestBaselineApply(support.Case):
+class TestBaselineApply(support.DirectCheckCase):
     """check с линией: известная ошибка не роняет, новая роняет; --no-baseline показывает всё."""
 
     # @trace docs/ru/commands.md#baseline,docs/ru/codes.md#v2
@@ -118,19 +118,19 @@ class TestBaselineApply(support.Case):
         old_entries = [debt, legacy]
         support.w(baseline_path(root), json.dumps({"schema": 1, "entries": old_entries}))
 
-        code, data = support.check_json(root)
+        code, data = support.check_json_direct(root)
         self.assertEqual(code, 1, data)
         self.assertEqual([e["code"] for e in data["errors"]], ["V2"])
         self.assertEqual(data["baseline"], {"known": 1, "fixed": 0})
         self.assertEqual(entries(root), old_entries)
 
         support.w(root / "AGENTS.md", "[Lipi rules](.agents/lipi/README.md)\n")
-        code, data = support.check_json(root)
+        code, data = support.check_json_direct(root)
         self.assertEqual(code, 0, data)
         self.assertEqual(entries(root), old_entries)
 
         support.w(root / "AGENTS.md", "# Project instructions\n")
-        code, out = support.check(root, "baseline", "--prune")
+        code, out = support.check_direct(root, "baseline", "--prune")
         self.assertEqual(code, 0, out)
         self.assertEqual(entries(root), [debt])
 
@@ -138,8 +138,8 @@ class TestBaselineApply(support.Case):
         """Известная ошибка: проверка проходит, вывод сообщает размер линии."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
-        code, out = support.check(root)
+        support.check_direct(root, "baseline")
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D1"), out)
         self.assertIn(support.localized('in the baseline: 1, fixed: 0. Run `lipi baseline --prune`.', "в базовой линии 1, исправлено 0 — `lipi baseline --prune`"), out)
@@ -148,9 +148,9 @@ class TestBaselineApply(support.Case):
         """Новая ошибка: код возврата 1, старая не печатается."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         add_link(root, "gone.md", tag="b")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D1"), out)
         self.assertIn("gone.md", out)
@@ -161,9 +161,9 @@ class TestBaselineApply(support.Case):
         """Повтор известной ошибки сверх линии — новая: два одинаковых повтора, в линии один."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         add_link(root, "nope.md", tag="b")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D1"), out)
 
@@ -171,10 +171,10 @@ class TestBaselineApply(support.Case):
         """Сдвиг строк выше ошибки не ломает линию: номера в неё не входят."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         page = root / "docs" / "guide.md"
         page.write_text("строка\n" * 12 + page.read_text(encoding="utf-8"), encoding="utf-8")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertIn(support.localized('in the baseline: 1', "в базовой линии 1"), out)
 
@@ -182,12 +182,12 @@ class TestBaselineApply(support.Case):
         """Изменение размера страницы (D3) не ломает линию: в ней нет чисел."""
         root = self.project()
         add_long_page(root)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "D3"), out)
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         page = root / "docs" / "other.md"
         page.write_text(page.read_text(encoding="utf-8") + "строка\n" * 100, encoding="utf-8")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "D3"), out)
         self.assertIn(support.localized('in the baseline: 1', "в базовой линии 1"), out)
@@ -196,8 +196,8 @@ class TestBaselineApply(support.Case):
         """--no-baseline: известные ошибки снова ошибки, линии в выводе нет."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
-        code, out = support.check(root, "--no-baseline")
+        support.check_direct(root, "baseline")
+        code, out = support.check_direct(root, "--no-baseline")
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D1"), out)
         self.assertNotIn(support.localized('in the baseline', "в базовой линии"), out)
@@ -206,7 +206,7 @@ class TestBaselineApply(support.Case):
         """Линии нет: вывод не содержит строки о линии, все ошибки считаются."""
         root = self.project()
         baseline_path(root).unlink()          # init создаёт пустую линию
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertNotIn(support.localized('in the baseline', "в базовой линии"), out)
 
@@ -214,20 +214,20 @@ class TestBaselineApply(support.Case):
         """JSON: subject у ошибок, baseline.known и baseline.fixed."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
-        code, data = support.check_json(root, "--no-baseline")
+        support.check_direct(root, "baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(error_with(data, "D1")["subject"], "nope.md")
-        code, data = support.check_json(root)
+        code, data = support.check_json_direct(root)
         self.assertEqual(code, 0)
         self.assertEqual(data["errors"], [])
         self.assertEqual(data["baseline"], {"known": 1, "fixed": 0})
         support.sub(root / "docs" / "guide.md", " [a](nope.md)", "")
-        code, data = support.check_json(root)
+        code, data = support.check_json_direct(root)
         self.assertEqual(code, 0)
         self.assertEqual(data["baseline"], {"known": 0, "fixed": 1})
 
 
-class TestC1(support.Case):
+class TestC1(support.DirectCheckCase):
     """C1: с неверными настройками проверке нельзя доверять — линия не применяется."""
 
     def test_baseline_refuses_bad_settings(self):
@@ -236,7 +236,7 @@ class TestC1(support.Case):
         baseline_path(root).unlink()          # init создаёт пустую линию
         add_link(root, "nope.md")
         support.set_config(root, anchor="docs")
-        code, out = support.check(root, "baseline")
+        code, out = support.check_direct(root, "baseline")
         self.assertEqual(code, 2, out)
         self.assertTrue(support.found(out, "C1"), out)
         self.assertFalse(baseline_path(root).exists())
@@ -245,7 +245,7 @@ class TestC1(support.Case):
         """Нечитаемая линия — тоже C1: baseline не перезаписывает её молча."""
         root = self.project()
         support.w(baseline_path(root), "{\"schema\": 2, \"entries\": []}")
-        code, out = support.check(root, "baseline")
+        code, out = support.check_direct(root, "baseline")
         self.assertEqual(code, 2, out)
         self.assertEqual(baseline_path(root).read_text(encoding="utf-8"),
                          "{\"schema\": 2, \"entries\": []}")
@@ -254,24 +254,24 @@ class TestC1(support.Case):
         """C1 останавливает проверку с кодом 2, даже если линия покрывала ошибки."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         support.set_config(root, anchor="docs")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 2, out)
         self.assertTrue(support.found(out, "C1"), out)
         self.assertNotIn(support.localized('in the baseline', "в базовой линии"), out)
 
 
-class TestPrune(support.Case):
+class TestPrune(support.DirectCheckCase):
     """baseline --prune: только уменьшает линию и никогда не добавляет."""
 
     def test_prune_removes_fixed(self):
         """Исправленная ошибка уходит из линии."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         support.sub(root / "docs" / "guide.md", " [a](nope.md)", "")
-        code, out = support.check(root, "baseline", "--prune")
+        code, out = support.check_direct(root, "baseline", "--prune")
         self.assertEqual(code, 0, out)
         self.assertIn(support.localized('had 1, removed 1, 0 remaining', "было 1, убрано 1, осталось 0"), out)
         self.assertEqual(entries(root), [])
@@ -280,13 +280,13 @@ class TestPrune(support.Case):
         """Новая ошибка не попадает в линию при --prune и продолжает ронять проверку."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         add_link(root, "gone.md", tag="b")
-        code, out = support.check(root, "baseline", "--prune")
+        code, out = support.check_direct(root, "baseline", "--prune")
         self.assertEqual(code, 0, out)
         self.assertIn(support.localized('had 1, removed 0, 1 remaining', "было 1, убрано 0, осталось 1"), out)
         self.assertEqual([e["subject"] for e in entries(root)], ["nope.md"])
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D1"), out)
 
@@ -295,10 +295,10 @@ class TestPrune(support.Case):
         root = self.project()
         add_link(root, "nope.md")
         add_link(root, "nope.md", tag="b")
-        support.check(root, "baseline")
+        support.check_direct(root, "baseline")
         self.assertEqual(entries(root)[0]["count"], 2)
         support.sub(root / "docs" / "guide.md", " [a](nope.md)", "")
-        code, out = support.check(root, "baseline", "--prune")
+        code, out = support.check_direct(root, "baseline", "--prune")
         self.assertEqual(code, 0, out)
         self.assertEqual(entries(root)[0]["count"], 1)
 
@@ -306,44 +306,44 @@ class TestPrune(support.Case):
         """--prune без линии: код 2 и подсказка создать линию."""
         root = self.project()
         baseline_path(root).unlink()          # init создаёт пустую линию
-        code, out = support.check(root, "baseline", "--prune")
+        code, out = support.check_direct(root, "baseline", "--prune")
         self.assertEqual(code, 2, out)
         self.assertIn(support.localized('no baseline', "базовой линии нет"), out)
         self.assertFalse(baseline_path(root).exists())
 
 
-class TestSubjects(support.Case):
+class TestSubjects(support.DirectCheckCase):
     """subject — устойчивая суть находки без чисел и формулировки."""
 
     def test_d1_subject_is_target(self):
         root = self.project()
         add_link(root, "nope.md")
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(error_with(data, "D1")["subject"], "nope.md")
 
     def test_d3_subject_is_empty(self):
         root = self.project()
         add_long_page(root)
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(error_with(data, "D3")["subject"], "")
 
     def test_d2_subject_is_anchor(self):
         root = self.project()
         support.sub(root / "docs" / "guide.md", "Текст.",
                     "Текст. <a id=\"max-discount\"></a>")
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(error_with(data, "D2")["subject"], "max-discount")
 
     def test_w3_subject_is_header_field(self):
         root = self.project()
         support.header_del(root, "pln", "Status")
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(error_with(data, "W3")["subject"], "Status")
 
     def test_w8_subject_is_section(self):
         root = self.project()
         support.header_set(root, "pln", {"Status": "in progress"})
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         subjects = {e["subject"] for e in data["errors"] if e["code"] == "W8"}
         self.assertEqual(subjects, {"Purpose", "Completion criteria"})
 
@@ -351,31 +351,31 @@ class TestSubjects(support.Case):
         root = self.project()
         src = support.doc(root, "pln")
         shutil.copy(src, src.parent / "pln-001-dup.md")
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(error_with(data, "W2")["subject"], "pln-001")
 
     def test_w5_subject_is_id(self):
         root = self.project()
         support.sub(root / "workflow" / "masterplan.md", support.localized('## Now\n', "## Сейчас\n"),
                     support.localized('## Now\n\n- PLN-002\n', "## Сейчас\n\n- PLN-002\n"))
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(error_with(data, "W5")["subject"], "pln-002")
 
     def test_w6_subject_is_target(self):
         root = self.project()
         with open(root / "workflow" / "README.md", "a", encoding="utf-8") as stream:
             stream.write("\n[битая](nope.md)\n")
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(error_with(data, "W6")["subject"], "nope.md")
 
     def test_t1_subject_is_target(self):
         root = self.project()
         support.w(root / "src" / "bad.py", "# %s nope.md#missing\n" % support.TAG)
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(error_with(data, "T1")["subject"], "nope.md#missing")
 
 
-class TestA6(support.Case):
+class TestA6(support.DirectCheckCase):
     """A6: аудит показывает размер базовой линии по кодам ошибок."""
 
     def test_a6_fires_with_baseline(self):
@@ -383,8 +383,8 @@ class TestA6(support.Case):
         add_link(root, "nope.md")
         add_link(root, "nope.md", tag="b")
         add_long_page(root)
-        support.check(root, "baseline")
-        code, out = support.check(root, "--audit")
+        support.check_direct(root, "baseline")
+        code, out = support.check_direct(root, "--audit")
         self.assertEqual(code, 0, out)
         self.assertTrue(support.found(out, "A6"), out)
         self.assertIn(support.localized('baseline: D1 — 2, D3 — 1', "базовая линия: D1 — 2, D3 — 1"), out)
@@ -393,19 +393,19 @@ class TestA6(support.Case):
         """A6 — только аудит: быстрые проверки его не печатают."""
         root = self.project()
         add_link(root, "nope.md")
-        support.check(root, "baseline")
-        code, out = support.check(root)
+        support.check_direct(root, "baseline")
+        code, out = support.check_direct(root)
         self.assertFalse(support.found(out, "A6"), out)
 
     def test_a6_silent_without_baseline(self):
-        code, out = support.check(self.project(), "--audit")
+        code, out = support.check_direct(self.project(), "--audit")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "A6"), out)
 
     def test_a6_silent_with_empty_baseline(self):
         root = self.project()
-        support.check(root, "baseline")
-        code, out = support.check(root, "--audit")
+        support.check_direct(root, "baseline")
+        code, out = support.check_direct(root, "--audit")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "A6"), out)
 
@@ -445,14 +445,14 @@ class TestInitBaseline(unittest.TestCase):
         self.assertIn(support.localized('Add a link to the rules in AGENTS.md', "добавьте вручную в AGENTS.md ссылку"), out)
         self.assertEqual(len(entries(self.root)), 3)
         self.assertNotIn("V2", {entry["code"] for entry in entries(self.root)})
-        code, data = support.check_json(self.root)
+        code, data = support.check_json_direct(self.root)
         self.assertEqual(code, 1, data)
         self.assertEqual([e["code"] for e in data["errors"]], ["V2"])
         self.assertEqual(data["baseline"], {"known": 3, "fixed": 0})
         support.w(self.root / "AGENTS.md", "[Lipi rules](.agents/lipi/README.md)\n")
-        code, out = support.check(self.root)
+        code, out = support.check_direct(self.root)
         self.assertEqual(code, 0, out)
-        code, out = support.check(self.root, "--no-baseline")
+        code, out = support.check_direct(self.root, "--no-baseline")
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D1"), out)
 
@@ -464,7 +464,7 @@ class TestInitBaseline(unittest.TestCase):
         self.assertEqual(self.config()["workflow"], "workflow")
         self.assertTrue((self.root / "workflow" / "INDEX.md").is_file())
         self.assertEqual(len(entries(self.root)), 1)
-        code, out = support.check(self.root)
+        code, out = support.check_direct(self.root)
         self.assertEqual(code, 0, out)
 
 

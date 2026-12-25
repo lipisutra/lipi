@@ -42,7 +42,7 @@ class WorkflowFormatTest(unittest.TestCase):
         self.assertEqual(conventions.SOURCE_EXTERNAL, "external")
 
 
-class WorkflowTests(support.Case):
+class WorkflowTests(support.DirectCheckCase):
     """W1–W9: план pln-001 и замечание iss-001 из support.seed."""
 
     # --- W1: имя, тип и каталог рабочего документа -----------------------------
@@ -54,12 +54,12 @@ class WorkflowTests(support.Case):
         support.w(support.doc(root, "pln").parent / "pln-009-tema" / "extra.md", "текст\n")
         support.w(support.doc(root, "iss").parent / "pln-005-ne-tam.md", "# Не там\n")
         support.wb(support.doc(root, "pln").parent / "pln-010-krivo.md", b"\xff\xfe# X")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W1"), out)
 
     def test_w1_seed_clean(self):
         """W1 не срабатывает: правильный проект проходит с кодом 0."""
-        code, out = support.check(self.project())
+        code, out = support.check_direct(self.project())
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W1"))
 
@@ -71,12 +71,12 @@ class WorkflowTests(support.Case):
         support.w(support.doc(root, "pln").parent / "pln-001-dubl.md",
                   "# Дубль\n\n- Created: 2026-01-01\n"
                   "- Updated: 2026-01-01\n- Status: new\n\nТекст.\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W2"), out)
 
     def test_w2_seed_clean(self):
         """W2 не срабатывает: номера в правильном проекте уникальны."""
-        code, out = support.check(self.project())
+        code, out = support.check_direct(self.project())
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W2"))
 
@@ -86,21 +86,21 @@ class WorkflowTests(support.Case):
         """W3: рабочий документ без заголовка первого уровня."""
         root = self.project()
         support.w(support.doc(root, "pln"), "Текст без заголовка\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W3"), out)
 
     def test_w3_missing_created_date(self):
         """W3: в шапке нет строки «Дата создания»."""
         root = self.project()
         support.header_del(root, "pln", "Created")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W3"), out)
 
     def test_w3_date_not_iso(self):
         """W3: дата создания не в формате ГГГГ-ММ-ДД."""
         root = self.project()
         support.header_set(root, "pln", {"Created": "01.01.2026"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W3"), out)
 
     def test_w3_update_before_created(self):
@@ -108,40 +108,40 @@ class WorkflowTests(support.Case):
         root = self.project()
         support.header_set(root, "pln", {"Created": "2026-01-02",
                                          "Updated": "2026-01-01"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W3"), out)
 
     def test_w3_status_not_in_list(self):
         """W3: статус не из списка допустимых значений."""
         root = self.project()
         support.header_set(root, "pln", {"Status": "почти готов"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W3"), out)
 
     def test_w3_missing_status(self):
         """W3: в шапке нет строки «Статус»."""
         root = self.project()
         support.header_del(root, "pln", "Status")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W3"), out)
 
     def test_w3_issue_missing_kind(self):
         """W3: у замечания нет строки «Вид»."""
         root = self.project()
         support.header_del(root, "iss", "Kind")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W3"), out)
 
     def test_w3_issue_bad_kind(self):
         """W3: вид замечания не из списка."""
         root = self.project()
         support.header_set(root, "iss", {"Kind": "никакой"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W3"), out)
 
     def test_w3_valid_header(self):
         """W3 не срабатывает: правильная шапка проходит с кодом 0."""
-        code, out = support.check(self.project())
+        code, out = support.check_direct(self.project())
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W3"))
 
@@ -151,21 +151,21 @@ class WorkflowTests(support.Case):
         """W4: план «завершён» без строки «Итог»."""
         root = self.project()
         support.header_set(root, "pln", {"Status": "completed", "Closed": date.today().isoformat()})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W4"), out)
 
     def test_w4_cancelled_without_result(self):
         """W4: план «отменён» без строки «Итог»."""
         root = self.project()
         support.header_set(root, "pln", {"Status": "canceled", "Closed": date.today().isoformat()})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W4"), out)
 
     def test_w4_closed_issue_without_result(self):
         """W4: замечание «закрыто» без строки «Итог»."""
         root = self.project()
         support.header_set(root, "iss", {"Status": "closed", "Closed": date.today().isoformat()})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W4"), out)
 
     def test_w4_finished_with_result(self):
@@ -174,8 +174,8 @@ class WorkflowTests(support.Case):
         p = support.doc(root, "pln")
         support.header_set(root, "pln", {"Status": "completed", "Closed": date.today().isoformat()})
         support.sub(p, "- Status: completed", "- Status: completed\n- Result: сделано")
-        support.reindex(root)
-        code, out = support.check(root)
+        support.check_direct(root, "--write-index")
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W4"))
 
@@ -186,7 +186,7 @@ class WorkflowTests(support.Case):
         root = self.project()
         support.sub(root / "workflow" / "masterplan.md",
                     support.localized('## Now', "## Сейчас"), support.localized('## Now\n\nPLN-099', "## Сейчас\n\nPLN-099"))
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W5"), out)
 
     def test_w5_finished_work_in_masterplan(self):
@@ -195,10 +195,10 @@ class WorkflowTests(support.Case):
         p = support.doc(root, "pln")
         support.header_set(root, "pln", {"Status": "completed", "Closed": date.today().isoformat()})
         support.sub(p, "- Status: completed", "- Status: completed\n- Result: сделано")
-        support.reindex(root)
+        support.check_direct(root, "--write-index")
         support.sub(root / "workflow" / "masterplan.md",
                     support.localized('## Now', "## Сейчас"), support.localized('## Now\n\nPLN-001', "## Сейчас\n\nPLN-001"))
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W5"), out)
 
     def test_w5_masterplan_too_long(self):
@@ -207,7 +207,7 @@ class WorkflowTests(support.Case):
         mp = root / "workflow" / "masterplan.md"
         support.w(mp, mp.read_text(encoding="utf-8")
                   + "\n## Длинный раздел\n\n" + "строка\n" * 160)
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W5"), out)
 
     def test_w5_existing_active_work(self):
@@ -215,7 +215,7 @@ class WorkflowTests(support.Case):
         root = self.project()
         support.sub(root / "workflow" / "masterplan.md",
                     support.localized('## Now', "## Сейчас"), support.localized('## Now\n\nPLN-001', "## Сейчас\n\nPLN-001"))
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
 
     # --- W6, W9: ссылки рабочих материалов и правил -----------------------------
@@ -225,7 +225,7 @@ class WorkflowTests(support.Case):
         root = self.project()
         support.sub(support.doc(root, "iss"),
                     "## Observation", "## Observation\n\n[x](net.md)")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "W6"), out)
         self.assertFalse(support.found(out, "W9"), out)
@@ -236,7 +236,7 @@ class WorkflowTests(support.Case):
         # файлы lipi не правим: это проверка правил самого проекта
         support.w(root / ".agents" / "README.md",
                   "# Правила проекта\n\n[x](net.md)\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "W6"), out)
         self.assertFalse(support.found(out, "W9"), out)
@@ -245,7 +245,7 @@ class WorkflowTests(support.Case):
         """W6: битая ссылка в корневом README.md (проверяется как правила)."""
         root = self.project()
         support.w(root / "README.md", "# Проект\n\n[x](net.md)\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "W6"), out)
         self.assertFalse(support.found(out, "W9"), out)
@@ -269,7 +269,7 @@ class WorkflowTests(support.Case):
                             if source.exists() else "# Правила проекта\n")
                     support.w(source, text + "\n[раздел](%s#%s)\n"
                               % (target, fragment))
-                    code, out = support.check(root)
+                    code, out = support.check_direct(root)
                     self.assertEqual(code, 1 if expected == "W6" else 0, out)
                     self.assertEqual(support.found(out, "W6"), expected == "W6", out)
                     self.assertEqual(support.found(out, "W9"), expected == "W9", out)
@@ -283,7 +283,7 @@ class WorkflowTests(support.Case):
         """Устаревший указатель: локальный check пересобирает его сам."""
         root = self.project()
         support.header_set(root, "iss", {"Status": "in progress"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertIn(support.localized('rebuilt index', "указатель пересобран"), out)
         self.assertNotIn("W7", out)
@@ -300,8 +300,8 @@ class WorkflowTests(support.Case):
         """W7 не срабатывает: после --write-index всё чисто."""
         root = self.project()
         support.header_set(root, "iss", {"Status": "in progress"})
-        support.reindex(root)
-        code, out = support.check(root)
+        support.check_direct(root, "--write-index")
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W7"))
 
@@ -311,7 +311,7 @@ class WorkflowTests(support.Case):
         """W8: у замечания «открыто» нет раздела «Что наблюдается»."""
         root = self.project()
         support.sub(support.doc(root, "iss"), "## Observation\n\nТекст.\n\n", "")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W8"), out)
         self.assertIn(support.localized('missing section "Observation"', "нет раздела «Observation»"), out)
         self.assertIn("open", out)
@@ -321,7 +321,7 @@ class WorkflowTests(support.Case):
         root = self.project()
         support.sub(support.doc(root, "iss"), "## Observation\n\nТекст.\n",
                     "## Observation\n")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W8"), out)
         self.assertIn(support.localized(
             'section "Observation" is empty: status "open" requires "Observation"',
@@ -329,7 +329,7 @@ class WorkflowTests(support.Case):
 
     def test_w8_issue_open_filled(self):
         """W8 не срабатывает: раздел «Что наблюдадается» заполнен (как в seed)."""
-        code, out = support.check(self.project())
+        code, out = support.check_direct(self.project())
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W8"))
 
@@ -339,7 +339,7 @@ class WorkflowTests(support.Case):
         support.sub(support.doc(root, "iss"), "## Observation\n\nТекст.\n",
                     "## Observation\n")
         support.header_set(root, "iss", {"Status": "in progress"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W8"), out)
 
     def test_w8_issue_closed_without_section(self):
@@ -349,8 +349,8 @@ class WorkflowTests(support.Case):
         support.sub(p, "## Observation\n\nТекст.\n\n", "")
         support.header_set(root, "iss", {"Status": "closed", "Closed": date.today().isoformat()})
         support.sub(p, "- Status: closed", "- Status: closed\n- Result: исправлено")
-        support.reindex(root)
-        code, out = support.check(root)
+        support.check_direct(root, "--write-index")
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W8"))
 
@@ -359,7 +359,7 @@ class WorkflowTests(support.Case):
         root = self.project()
         support.sub(support.doc(root, "iss"),
                     "## Observation", "### Observation <a id=\"seen\"></a>")
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W8"))
 
@@ -368,7 +368,7 @@ class WorkflowTests(support.Case):
         root = self.project()
         support.sub(support.doc(root, "pln"), "## Purpose\n\n\n", "")
         support.header_set(root, "pln", {"Status": "in progress"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W8"), out)
         self.assertIn(support.localized('missing section "Purpose"', "нет раздела «Purpose»"), out)
 
@@ -379,7 +379,7 @@ class WorkflowTests(support.Case):
         support.sub(p, "## Purpose", "## Purpose\n\nТекст.")
         support.sub(p, "## Completion criteria\n", "")
         support.header_set(root, "pln", {"Status": "in progress"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W8"), out)
         self.assertIn(support.localized('missing section "Completion criteria"', "нет раздела «Completion criteria»"), out)
 
@@ -389,7 +389,7 @@ class WorkflowTests(support.Case):
         support.sub(support.doc(root, "pln"), "## Completion criteria",
                     "## Completion criteria\n\nТекст.")
         support.header_set(root, "pln", {"Status": "in progress"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W8"), out)
         self.assertIn(support.localized('section "Purpose" is empty', "раздел «Purpose» пуст"), out)
 
@@ -400,8 +400,8 @@ class WorkflowTests(support.Case):
         support.sub(p, "## Purpose", "## Purpose\n\nТекст.")
         support.sub(p, "## Completion criteria", "## Completion criteria\n\nТекст.")
         support.header_set(root, "pln", {"Status": "in progress"})
-        support.reindex(root)
-        code, out = support.check(root)
+        support.check_direct(root, "--write-index")
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W8"))
 
@@ -409,12 +409,12 @@ class WorkflowTests(support.Case):
         """W8: план «на приёмке» с пустыми разделами."""
         root = self.project()
         support.header_set(root, "pln", {"Status": "pending acceptance"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W8"), out)
 
     def test_w8_pln_new_without_sections(self):
         """W8 не срабатывает: у плана «новый» разделы не обязательны (seed)."""
-        code, out = support.check(self.project())
+        code, out = support.check_direct(self.project())
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W8"))
 
@@ -424,8 +424,8 @@ class WorkflowTests(support.Case):
         p = support.doc(root, "pln")
         support.header_set(root, "pln", {"Status": "completed", "Closed": date.today().isoformat()})
         support.sub(p, "- Status: completed", "- Status: completed\n- Result: сделано")
-        support.reindex(root)
-        code, out = support.check(root)
+        support.check_direct(root, "--write-index")
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W8"))
 
@@ -436,7 +436,7 @@ class WorkflowTests(support.Case):
         support.sub(p, "## Purpose", "## Purpose\n\n### Подраздел\n\nТекст в подразделе.")
         support.sub(p, "## Completion criteria", "## Completion criteria\n\nТекст.")
         support.header_set(root, "pln", {"Status": "in progress"})
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W8"), out)
         self.assertIn(support.localized('section "Purpose" is empty', "раздел «Purpose» пуст"), out)
 
@@ -447,12 +447,12 @@ class WorkflowTests(support.Case):
         legacy, retired = year / "legacy", year / "pln-099-retired"
         legacy.mkdir()
         retired.mkdir()
-        code, out = support.check(root, "--no-baseline")
+        code, out = support.check_direct(root, "--no-baseline")
         self.assertEqual(code, 0, out)
 
         support.w(legacy / "notes.md", "# Notes\n")
         support.w(retired / "notes.txt", "Notes\n")
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(code, 1)
         self.assertCountEqual([e["subject"] for e in data["errors"] if e["code"] == "W1"],
                               [legacy.name, "notes.md", retired.name])
@@ -463,14 +463,14 @@ class WorkflowTests(support.Case):
         (year / "legacy").mkdir()
         (year / "pln-099-retired").mkdir()
         support.git_init(root)
-        code, out = support.check(root, "--no-baseline")
+        code, out = support.check_direct(root, "--no-baseline")
         self.assertEqual(code, 0, out)
 
         external = root.with_name(root.name + "-work")
         external.mkdir()
         (root / "workflow/plan").rename(external / "plan")
         support.set_config(root, workflow=str(external))
-        code, data = support.check_json(root, "--no-baseline", "--structure")
+        code, data = support.check_json_direct(root, "--no-baseline", "--structure")
         self.assertEqual(code, 0, data["errors"])
         self.assertIn("PLN-001", {n["id"] for n in data["structure"]["nodes"]})
 
@@ -486,7 +486,7 @@ class WorkflowTests(support.Case):
                   "[notes](https://example.org/pln-001-external.md)\n"
                   '<a href="https://example.org/adr-008.html">Details</a>\n'
                   "[source]: https://example.org/iss-009.md\n")
-        code, data = support.check_json(root, "--no-baseline", "--structure")
+        code, data = support.check_json_direct(root, "--no-baseline", "--structure")
         self.assertEqual(code, 0, data["errors"])
         refs = [(e["line"], e["to"]) for e in data["structure"]["edges"] if e["type"] == "ref"]
         self.assertEqual(refs, [(3, "ISS-001")])
@@ -503,7 +503,7 @@ class WorkflowTests(support.Case):
                   "- [ISS-777](https://example.org/iss-888.md) and ISS-888\n"
                   f"- [previous plan]({plan})\n"
                   "- ISS-001\n")
-        code, data = support.check_json(root, "--no-baseline")
+        code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(code, 1)
         self.assertTrue(any(e["code"] == "W2" for e in data["errors"]))
         self.assertCountEqual([(e["line"], e["subject"]) for e in data["errors"] if e["code"] == "W5"],
@@ -511,7 +511,7 @@ class WorkflowTests(support.Case):
 
 
 # @trace docs/ru/commands.md#index
-class IndexResultLinksTests(support.Case):
+class IndexResultLinksTests(support.DirectCheckCase):
     """Итоги сохраняют цели ссылок при переносе в указатель."""
 
     def assert_index_links(self, root, source, result, expected, targets):
@@ -520,7 +520,7 @@ class IndexResultLinksTests(support.Case):
         self.assertEqual(code, 0, out)
         index = root / "workflow/index/done" / (str(date.today().year) + ".md")
         generated = index.read_bytes()
-        code, out = support.check(root)
+        code, out = support.check_direct(root)
         self.assertFalse(support.found(out, "W6"), out)
         self.assertEqual(code, 0, out)
         self.assertIn("- Result: " + result, source.read_text(encoding="utf-8"))

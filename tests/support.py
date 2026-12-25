@@ -1,12 +1,13 @@
 """support.py — каркас тестов lipi.
 
-Разворачивает проекты во временном каталоге, запускает чекер подпроцессом
-(`-B`: без .pyc) и разбирает JSON; умеет init/collect/doctor и
+Разворачивает проекты во временном каталоге, вызывает чекер напрямую
+или в отдельном процессе, разбирает JSON, поддерживает init/collect/doctor и
 git-репозитории с коммитами по датам. Импортируется всеми модулями
 tests/test_*.py.
 
 Запуск: python3 -m unittest discover -s tests   (в корне lipi)
 """
+import io
 import itertools
 import json
 import os
@@ -17,7 +18,7 @@ import sys
 import tempfile
 import time
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -111,7 +112,28 @@ def check(root, *args, env=None):
                cwd=str(root), env=env)
 
 
-def check_json(root, *args):
+def check_direct(root, *args):
+    """Run the checker in this process. Use check() for CLI or environment tests."""
+    from lipi.checker import runner
+
+    root = Path(root).resolve()
+    argv = ["--root", str(root), *args]
+    output = io.StringIO()
+    previous = Path.cwd()
+    with patch.dict(os.environ), patch.object(sys, "argv", [str(CHECK), *argv]), \
+            redirect_stdout(output), redirect_stderr(output):
+        os.environ.pop("CI", None)
+        os.chdir(root)
+        try:
+            code = runner.main(argv)
+        except SystemExit as exit_:
+            code = exit_.code
+        finally:
+            os.chdir(previous)
+    return code, output.getvalue().replace("\r\n", "\n")
+
+
+def check_json(root, *args, run_check=check):
     """check с --format json: (код возврата, объект или None).
 
     Формат подставляется сам; явный --format в args (например, после new)
@@ -119,11 +141,15 @@ def check_json(root, *args):
     """
     if "--format" not in args:
         args = ("--format", "json") + args
-    code, out = check(root, *args)
+    code, out = run_check(root, *args)
     try:
         return code, json.loads(out)
     except ValueError:
         return code, None
+
+
+def check_json_direct(root, *args):
+    return check_json(root, *args, run_check=check_direct)
 
 
 def slice_response(root, target, *, depth=1, role=None, full=False):
@@ -266,13 +292,13 @@ def commit(root, msg="commit", date="2026-01-01T10:00:00"):
     return git(root, "commit", "-q", "-m", msg, env=env)
 
 
-def seed(root):
+def seed(root, *, run_check=check):
     """Небольшой правильный проект: страница с якорем, метка, план, замечание."""
     w(root / "docs" / "guide.md", "# Скидки\n\n## Наибольшая <a id=\"max-discount\"></a>\n\nТекст.\n")
     sub(root / "docs" / "README.md", "| --- | --- |", "| --- | --- |\n| Скидки | [Скидки](guide.md#max-discount) |")
     w(root / "src" / "order.py", "# %s docs/guide.md#max-discount\ndef discount(o):\n    return max(o)\n" % TAG)
-    assert check(root, "new", "pln", "Первый план")[0] == 0
-    assert check(root, "new", "iss", "Первое замечание", "bug")[0] == 0
+    assert run_check(root, "new", "pln", "Первый план")[0] == 0
+    assert run_check(root, "new", "iss", "Первое замечание", "bug")[0] == 0
     # замечание «открыто»: раздел «Что наблюдается» обязателен (W8)
     sub(doc(root, "iss"), "## Observation", "## Observation\n\nТекст.\n")
 
@@ -294,6 +320,7 @@ class Case(unittest.TestCase):
     """
     base_args = ()
     seed_project = True
+    seed_check = staticmethod(check)
     _counter = itertools.count()
 
     @classmethod
@@ -305,7 +332,7 @@ class Case(unittest.TestCase):
         if code != 0:
             raise AssertionError("init не прошёл: %s" % out)
         if cls.seed_project:
-            seed(cls.base)
+            seed(cls.base, run_check=cls.seed_check)
 
     @classmethod
     def tearDownClass(cls):
@@ -315,3 +342,8 @@ class Case(unittest.TestCase):
         root = self.tmp / ("%s-%d" % (name, next(type(self)._counter)))
         shutil.copytree(self.base, root)
         return root
+
+
+class DirectCheckCase(Case):
+    """Create the seed documents with the same in-process checker as the tests."""
+    seed_check = staticmethod(check_direct)

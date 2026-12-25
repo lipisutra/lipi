@@ -116,6 +116,25 @@
       }
     },
     {
+      "head": "ea6e312f0a0e77a09ccb874c7fb1667941e81a3c",
+      "id": "2b96f9af311528ee880d5635852a1340351f26ca295d18734b13b9183dcfeab0",
+      "reason": "Тест дважды запускает lipi index через CLI и сверяет ссылки и байты журнала за год Closed. Напрямую теперь выполняется только промежуточный check.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:07:21Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_workflow.py",
+        "sha256": "3a288e2bef608355b370667bbea7e81293f2cf565dd2718404a1c88a1567637d"
+      },
+      "target": {
+        "anchor": "index",
+        "kind": "anchor",
+        "path": "docs/ru/commands.md",
+        "sha256": "534be8a6c045388dcfb3bcba0d272e085336744d8a1784d8e3cdcd6b2bc1a0b1"
+      }
+    },
+    {
       "head": "e1e340507a0791e353e242c1a951a096531e0679",
       "id": "2daec31de4c654b74ccf69561229978070f845fd35e97feab7d1f27d519159e9",
       "reason": "ISS-041 меняет только способ вызова в тестах. Три пути к ADR проверены с меткой и без неё. Смена read и page_dirs по-прежнему исключает закрытые цели, а переход к третьему репозиторию запрещён.",
@@ -170,6 +189,25 @@
         "kind": "anchor",
         "path": "docs/ru/commands.md",
         "sha256": "1a096e31a2e9f7fa01eadd6230cabea08a8b9413df674bb7e33870e193172c10"
+      }
+    },
+    {
+      "head": "ea6e312f0a0e77a09ccb874c7fb1667941e81a3c",
+      "id": "55b8a53f7efc2bd489e11bd4444c485503a4df3a1560851fb7f618bfb9d53699",
+      "reason": "Пустые папки планов по-прежнему пропускаются для местного и внешнего workflow. После добавления файлов тест получает тот же набор W1. Изменён только вызов чекера.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:07:04Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_workflow.py",
+        "sha256": "bfe5c8bfb95e1b0b3489c2284a94f161f66266eb21a6694482041f6b8261f11c"
+      },
+      "target": {
+        "anchor": "w1",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "f9a1a8da7a69d7eed297946f009c176c4cefe3e5f6dc7f0af93bf4bb724ff11a"
       }
     },
     {
@@ -249,6 +287,25 @@
       }
     },
     {
+      "head": "ea6e312f0a0e77a09ccb874c7fb1667941e81a3c",
+      "id": "815d19fecbd74508c80cb514c9691cf93cb91a863e36a462075e418b38f3b787",
+      "reason": "Смена вызова чекера сохранила точный набор W5 для номеров в тексте, подписях и местных путях. Внешние адреса по-прежнему не создают ссылок на работы.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:07:19Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_workflow.py",
+        "sha256": "6becc7045dc3bca1b93c8769fc6ed2b45fb99f8fb51a5dfb7ff9887f56770d5f"
+      },
+      "target": {
+        "anchor": "w5",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "e1484fd827fb769ed5a78c30223fef90d03b54039f9fee4023b7cb5c7f5c2c39"
+      }
+    },
+    {
       "head": "3d228a7424de60cecbcd2da7ddf8899eaf8db9d5",
       "id": "818be86cdd893c85ff0134ad25c58cb6126c16c5d1b49f040f68922a9bea82a3",
       "reason": "Пустой lipi.json подключает workflow для теста предела Closed. Отдельный сценарий W11 по-прежнему проверяет расхождение с годом из Created и требует предупреждение с командой lipi mv для переноса целого контейнера AUD.",
@@ -265,6 +322,25 @@
         "kind": "anchor",
         "path": "docs/ru/codes.md",
         "sha256": "d1f0477b3757aebf6fb96145574661953e4021ad92db5a16d977ae61d4c94209"
+      }
+    },
+    {
+      "head": "ea6e312f0a0e77a09ccb874c7fb1667941e81a3c",
+      "id": "8b589f1ef5e4846b3ebfac8a3b41e2418e16d1dcef756fb99f9bde87f6ba2eed",
+      "reason": "При прямом вызове старая запись базовой линии по-прежнему не скрывает V2. После добавления ссылки на правила код возврата меняется с 1 на 0.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:07:23Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_baseline.py",
+        "sha256": "fbd4b6bd8aceb3eee90f15ee63f98cd63b24b4d81e6dc3965d9b7ae01c9e62e8"
+      },
+      "target": {
+        "anchor": "v2",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "ae0fc5a5a3d3045fff8a7adedb2fead88d829f95181efa29e612bd6d1bf85cef"
       }
     },
     {
@@ -436,6 +512,25 @@
         "kind": "anchor",
         "path": "docs/ru/slice.md",
         "sha256": "eb2a998eff854a3e0d1e663e25e517b950cc6d5ece1c02b92a0046d46736e938"
+      }
+    },
+    {
+      "head": "ea6e312f0a0e77a09ccb874c7fb1667941e81a3c",
+      "id": "c3245988960f976869b2ba73b42278256ba7013fdccc1175dc2f93f2ccc4fea0",
+      "reason": "Напрямую вызван тот же обработчик baseline. В сравнении с отдельным процессом совпали байты файла, исключение C1 и V2 и результат удаления исправленных ошибок через --prune.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T07:07:24Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_baseline.py",
+        "sha256": "fbd4b6bd8aceb3eee90f15ee63f98cd63b24b4d81e6dc3965d9b7ae01c9e62e8"
+      },
+      "target": {
+        "anchor": "baseline",
+        "kind": "anchor",
+        "path": "docs/ru/commands.md",
+        "sha256": "9c1a48f5345765aa72c7bb7560bbc4f20c007ca9cdf75889e66c75cda3e6acb6"
       }
     },
     {
