@@ -3,6 +3,7 @@
 Ключ enforce управляет правилами и помеченным хуком lipi. Чужие хуки,
 включая старые команды без метки, сохраняются. Код check от enforce не зависит.
 """
+import functools
 import hashlib
 import json
 import os
@@ -53,6 +54,15 @@ def deploy(tmp, enforce=UNSET, git=True):
     return root, code, out
 
 
+@functools.cache
+def default_project():
+    """Образец после обычного init. Тесты меняют только копии, включая .git."""
+    tmp = tempfile.TemporaryDirectory(prefix="lipi-enforce-base-")
+    unittest.addModuleCleanup(tmp.cleanup)
+    unittest.addModuleCleanup(default_project.cache_clear)
+    return deploy(Path(tmp.name).resolve())[0]
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="lipi-enforce-")).resolve()
@@ -60,8 +70,8 @@ class Base(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def project(self, **kwargs):
-        return deploy(self.tmp, **kwargs)[0]
+    def project(self):
+        return shutil.copytree(default_project(), self.tmp / "root", symlinks=True)
 
     def hook(self, root):
         return root / HOOK_REL
@@ -127,7 +137,7 @@ class InitTest(Base):
 
     def test_foreign_hook_is_not_touched(self):
         """Чужой pre-commit при enforce: true init не трогает и сообщает."""
-        root, code, out = deploy(self.tmp)
+        root = self.project()
         foreign = "#!/bin/sh\nexec make lint\n"
         support.w(self.hook(root), foreign)
         self.set_enforce(root, True)
@@ -277,7 +287,7 @@ class RulesTest(Base):
 
     def test_strict_when_enforce_true(self):
         """При enforce: true ошибки своей правки исправляются до коммита."""
-        root = self.project(enforce=True)
+        root, _, _ = deploy(self.tmp, enforce=True)
         rules = self.rules(root)
         self.assertIn(STRICT, rules)
         self.assertNotIn(SOFT, rules)

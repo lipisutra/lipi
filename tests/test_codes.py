@@ -7,31 +7,18 @@ D1/W6 (ссылка в никуда) и D7/W9 (ссылка на заголов�
 неизвестный код/уровень и на попытку настроить C1/V1, автопересборка
 указателя локальным `lipi check`.
 
-Каждый тест получает свежий развёрнутый проект в setUp и портит ровно один
-аспект. Запуск: python3 -m unittest tests.test_codes -v
+У каждого теста своя копия проекта с планом и замечанием.
+Запуск: python3 -m unittest tests.test_codes -v
 """
 import json
-import os
-import shutil
-import tempfile
 import unittest
-from pathlib import Path
 
 from tests import support
 
 
-class CodesTest(unittest.TestCase):
+class CodesTest(support.DirectCheckCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="lipi-codes-"))
-        self.root = self.tmp / "p"
-        self.root.mkdir()
-        code, out = support.init(self.root)
-        if code != 0:
-            raise AssertionError("init не прошёл: %s" % out)
-        support.seed(self.root)
-
-    def tearDown(self):
-        shutil.rmtree(self.tmp, ignore_errors=True)
+        self.root = self.project()
 
     def codes(self, **fields):
         support.set_config(self.root, **fields)
