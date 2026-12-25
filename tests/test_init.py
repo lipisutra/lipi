@@ -113,8 +113,10 @@ class InitTest(unittest.TestCase):
 
     def test_package_skeleton(self):
         """Пакетный каркас: файлы lipi, заготовки, настройки, lock и чистая проверка."""
-        code, out = support.init(self.root)
-        self.assertEqual(code, 0, out)
+        code, init_out = support.init(self.root)
+        self.assertEqual(code, 0, init_out)
+        self.assertNotIn("check.py", init_out)
+        self.assertNotIn(localized('checker copy', "копия чекера"), init_out)
         # файлы lipi и заготовки: .agents/README.md и .agents/documentation.md
         # проект lipi больше не создаёт (ADR-009)
         for rel in LIPI_FILES + (".agents/lipi/lipi.lock",) + SEED_FILES \
@@ -152,12 +154,9 @@ class InitTest(unittest.TestCase):
         # заготовки и файлы, не созданные из шаблонов, в lock не входят
         for rel in SEED_FILES + ("lipi.json", "workflow/INDEX.md"):
             self.assertNotIn(rel, lock["files"])
-        code, out = support.check(self.root)
-        self.assertEqual(code, 0, out)
-        self.assertIn(localized('errors: 0, warnings: 0', "ошибок: 0, предупреждений: 0"), out)
-        # в выводе init нет ни копии чекера, ни пути к ней
-        self.assertNotIn("check.py", out)
-        self.assertNotIn(localized('checker copy', "копия чекера"), out)
+        code, check_out = support.check(self.root)
+        self.assertEqual(code, 0, check_out)
+        self.assertIn(localized('errors: 0, warnings: 0', "ошибок: 0, предупреждений: 0"), check_out)
 
     def test_no_checker_copy(self):
         """init в пустой папке: копии чекера нет и в lock её записи нет."""

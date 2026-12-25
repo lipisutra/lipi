@@ -53,24 +53,27 @@ class RepositoryPerformance(unittest.TestCase):
                     support.w(root / ("scratch/%03d/untracked_%04d.txt" % (number % folders, number)),
                               "untracked\n")
         with support.time_budget(self, "slice: three repositories with untracked files"):
-            code, output = support.cli(roots[0], "slice", TARGET, "--format", "json")
-        self.assertEqual(code, 0, output)
-        result = json.loads(output)
-        local, core, client = (len(range(i, size.places, 3)) for i in range(3))
-        self.assertEqual(result["summary"]["code"], size.places)
-        self.assertEqual(result["summary"]["repos"], 3)
-        metadata = result["checks"]["repos"]
-        self.assertEqual([item["repo"] for item in metadata], [None, "core", "client"])
-        self.assertEqual([item["read"] for item in metadata[1:]], [["code", "tests"], ["code", "tests"]])
-        self.assertEqual([item["dirty"] for item in metadata], [False, True, True])
-        self.assertTrue(all(item["state"] == "ok" and item["head"] for item in metadata))
-        self.assertFalse(result["reproducible"])
-        self.assertEqual(result["checks"]["staleness"]["total"], local)
+            slice_code, slice_output = support.cli(roots[0], "slice", TARGET, "--format", "json")
         with support.time_budget(self, "map: three repositories with untracked files"):
-            code, output = support.cli(roots[0], "map", "--format", "json")
-        self.assertEqual(code, 0, output)
-        mapped = json.loads(output)
-        row = next(item for item in mapped["rows"] if item["target"] == TARGET)
-        self.assertEqual(row["code"], {"api": local, "core::domain": core, "client::ui": client})
-        self.assertEqual([item["dirty"] for item in mapped["checks"]["repos"]],
-                         [False, True, True])
+            map_code, map_output = support.cli(roots[0], "map", "--format", "json")
+
+        local, core, client = (len(range(i, size.places, 3)) for i in range(3))
+        with self.subTest(command="slice"):
+            self.assertEqual(slice_code, 0, slice_output)
+            result = json.loads(slice_output)
+            self.assertEqual(result["summary"]["code"], size.places)
+            self.assertEqual(result["summary"]["repos"], 3)
+            metadata = result["checks"]["repos"]
+            self.assertEqual([item["repo"] for item in metadata], [None, "core", "client"])
+            self.assertEqual([item["read"] for item in metadata[1:]], [["code", "tests"], ["code", "tests"]])
+            self.assertEqual([item["dirty"] for item in metadata], [False, True, True])
+            self.assertTrue(all(item["state"] == "ok" and item["head"] for item in metadata))
+            self.assertFalse(result["reproducible"])
+            self.assertEqual(result["checks"]["staleness"]["total"], local)
+        with self.subTest(command="map"):
+            self.assertEqual(map_code, 0, map_output)
+            mapped = json.loads(map_output)
+            row = next(item for item in mapped["rows"] if item["target"] == TARGET)
+            self.assertEqual(row["code"], {"api": local, "core::domain": core, "client::ui": client})
+            self.assertEqual([item["dirty"] for item in mapped["checks"]["repos"]],
+                             [False, True, True])

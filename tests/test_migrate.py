@@ -898,12 +898,12 @@ class CatalogConfigTest(MigrateCase):
 class ExistingProjectsTest(MigrateCase):
     """Три раскладки существующих проектов: перенос, линия, чистая проверка."""
 
-    FIXTURES = (("статусы", fixture_status_dirs),
-                ("нумерация", fixture_numbers),
-                ("уже по правилам", fixture_correct_layout))
+    FIXTURES = (("статусы", fixture_status_dirs, 1),
+                ("нумерация", fixture_numbers, 0),
+                ("уже по правилам", fixture_correct_layout, 0))
 
     def test_three_layouts(self):
-        for name, builder in self.FIXTURES:
+        for name, builder, expected_exit in self.FIXTURES:
             with self.subTest(layout=name):
                 root = self.project(builder, name="p-" + name.replace(" ", "-"))
                 code, out = migrate(root, "--apply")
@@ -913,6 +913,9 @@ class ExistingProjectsTest(MigrateCase):
                 code, out = support.check(root)
                 self.assertEqual(code, 0, "%s: %s" % (name, out))
                 code, out = support.check(root, "--no-baseline")
+                self.assertEqual(code, expected_exit, out)
+                if expected_exit == 1:
+                    self.assertTrue(support.found(out, "W8"), out)
                 for code_name in W_CODES:
                     self.assertFalse(support.found(out, code_name),
                                      "%s: %s\n%s" % (name, code_name, out))

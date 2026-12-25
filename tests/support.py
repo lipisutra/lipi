@@ -87,7 +87,8 @@ def time_budget(test, label):
     yield
     elapsed = time.monotonic() - started
     print(f"\n{label}: {elapsed:.3f}s")
-    test.assertLess(elapsed, 2.0, label)
+    # A slow command must not skip the remaining measurements or response checks.
+    test.addCleanup(test.assertLess, elapsed, 2.0, label)
 
 
 def child_environment(overrides=None):

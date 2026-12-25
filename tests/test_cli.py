@@ -256,17 +256,18 @@ class TestConfig(Case):
     def test_slice_settings_invalid(self):
         root = self.project()
         original = (root / "lipi.json").read_text(encoding="utf-8")
-        cases = {
-            "layers": [[], "src", {"": "api"}, {"src/*": " "}, {"src/*": 1}],
-            "tests": ["test_*", [1], [""]],
-            "slice_budget": [True, False, 0, -1, 1.5, "60", None],
-        }
-        for key, values in cases.items():
+        cases = (
+            ("layers", [[], "src", {"": "api"}, {"src/*": " "}, {"src/*": 1}], support.check_direct),
+            ("tests", ["test_*", [1], [""]], support.check_direct),
+            ("slice_budget", [True, False, 0, -1, 1.5, "60"], support.check_direct),
+            ("slice_budget", [None], check),  # Один отказ через настоящий процесс check.py.
+        )
+        for key, values, run_check in cases:
             for value in values:
                 with self.subTest(key=key, value=value):
                     support.w(root / "lipi.json", original)
                     set_config(root, **{key: value})
-                    code, out = check(root)
+                    code, out = run_check(root)
                     self.assertEqual(code, 2, out)
                     self.assertTrue(found(out, "C1"), out)
                     self.assertIn(support.localized('key "%s"', 'ключ «%s»') % key, out)

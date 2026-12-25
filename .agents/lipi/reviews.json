@@ -762,6 +762,25 @@
       }
     },
     {
+      "head": "dfb6cc790a964fc127951207ab5711c184a1f894",
+      "id": "b51bceed0e7730c6914cdbf1cd442039e038f993fdc5a73a9cdb0fbaf6ec804d",
+      "reason": "Перенесена проверка времени. Для среза по трём репозиториям по-прежнему проверяются общий счётчик мест, порядок и права источников, HEAD, неотслеживаемые файлы у соседей и местный охват A4.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T12:04:48Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_repos_performance.py",
+        "sha256": "85a71dca3a7f01d5703b1bfb54129be908eb37179db57bd7b3c1130cfd5facdb"
+      },
+      "target": {
+        "anchor": "repos",
+        "kind": "anchor",
+        "path": "docs/ru/slice.md",
+        "sha256": "c00f42265c4ac7f07fdeed4463d6f2fcb6c692aafdf819f38e903753cd087f40"
+      }
+    },
+    {
       "head": "3d228a7424de60cecbcd2da7ddf8899eaf8db9d5",
       "id": "b5b0d87c05044109d99d0ef11ef0a89b638f7dcc187d2b9ba0beb75080e53d4e",
       "reason": "Пустой lipi.json подключает workflow для теста предела Closed. Тесты W10 по-прежнему принимают раскладку типа по годам и плоские ADR и feedback, а за PLN без года и ADR в каталоге года требуют ошибку W10.",
@@ -778,6 +797,44 @@
         "kind": "anchor",
         "path": "docs/ru/codes.md",
         "sha256": "3dbc9187d84ca7404c6367a822b91137c0c4897b8e6404d7e725382211b9d111"
+      }
+    },
+    {
+      "head": "dfb6cc790a964fc127951207ab5711c184a1f894",
+      "id": "b7fcf35b004bfeb251798d98c33d2cca87c7fea0589afb06fd18ae483636e2e4",
+      "reason": "Карта запускается даже при превышении лимита срезом. До оценки времени тест сверяет числа мест по слоям api, core::domain и client::ui и состояние рабочих деревьев всех трёх источников.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T12:04:49Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_repos_performance.py",
+        "sha256": "85a71dca3a7f01d5703b1bfb54129be908eb37179db57bd7b3c1130cfd5facdb"
+      },
+      "target": {
+        "anchor": "repos",
+        "kind": "anchor",
+        "path": "docs/ru/map.md",
+        "sha256": "3a26d4f6cf1358ac7413233dda40adf0bfe8c29810c3f172c151a991055ad62d"
+      }
+    },
+    {
+      "head": "dfb6cc790a964fc127951207ab5711c184a1f894",
+      "id": "b9c1c5e1a1ba6dd94ffd86c1ec7da5a47011e302997906a011139a26c802b95b",
+      "reason": "Во всех 15 случаях неверных настроек слоёв, тестов и лимита среза проверены код 2, C1 и имя ключа на обоих языках. Один вызов остался внешним, 14 проходят через тот же чекер в процессе теста.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T12:04:44Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_cli.py",
+        "sha256": "b754fed04002205a20c984b646c28795a76f1bd0de348e733568e979b21bb24e"
+      },
+      "target": {
+        "anchor": "c1",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "10034941e32f3988e07467df192a76e95da23276c7863b7c4f7a28cf8deb2354"
       }
     },
     {
@@ -1025,6 +1082,25 @@
         "kind": "anchor",
         "path": "docs/ru/codes.md",
         "sha256": "f5fc33f29e0c7838a55128bd05ea424bfa36a845cfc9a9ffc6fbfbc4ba3ee179"
+      }
+    },
+    {
+      "head": "dfb6cc790a964fc127951207ab5711c184a1f894",
+      "id": "f31bac452c6eb44a90ac194bbb25e0c1a415b01ad8b2e2837a29e4762662aceb",
+      "reason": "Тест первого init теперь проверяет отсутствие упоминаний копии чекера в выводе самого init. Состав каркаса, файлы в lock и результат последующего check проверяются как прежде.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T12:04:46Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_init.py",
+        "sha256": "4fdfac053c85ead99d37321355eec9ab015df8b92d8abdfebd3e92faf243a0ad"
+      },
+      "target": {
+        "anchor": "update",
+        "kind": "anchor",
+        "path": "docs/ru/commands.md",
+        "sha256": "3801eb3f4a97b5e926ff2f6f7a96364324a435a974eb3526c7300c6744ddbe32"
       }
     },
     {
