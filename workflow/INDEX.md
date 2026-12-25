@@ -13,13 +13,13 @@ No work items.
 
 ## All documents
 
-Total documents: 64.
+Total documents: 65.
 
 - [Plans](index/plans.md): 0
 - [Issues](index/issues.md): 2
 - [Discussions](index/discussions.md): 1
 - [Decisions](index/decisions.md): 23
-- [Audits](index/audits.md): 0
+- [Audits](index/audits.md): 1
 
 ## Closed work items
 
