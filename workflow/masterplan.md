@@ -4,6 +4,8 @@
 
 ## Сейчас
 
+- [PLN-007](plan/2026/pln-007-uskorenie-testov-i-optimizaciya-matricy-ci.md) — ускорение тестов и оптимизация матрицы CI.
+
 ## Дальше
 
 ## Позже
