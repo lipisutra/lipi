@@ -126,13 +126,13 @@ Bump the version on the first task in a release that changes behavior. Include t
    - Windows with current Python runs seven portability checks on a best-effort
      basis. Only the two Linux jobs and the macOS job block release.
 
-   Branch pushes, pull requests and updates to `v1` check release metadata,
-   localization in both languages, empty diffs, mixed line-ending and content
-   changes, Windows portability and the project audit.
+   Quick checks run only on pushes to `master` and pull requests. They cover
+   release metadata, localization in both languages, empty diffs, mixed
+   line-ending and content changes, Windows portability and the project audit.
    Follow the [verification rules](https://github.com/lipisutra/lipi/blob/master/AGENTS.md#verification-and-reflection)
    for infrastructure failures and manual runs.
 5. Once the required checks pass, move the major tag to the same commit, push it,
-   and publish the GitHub release.
+   and publish the GitHub release. Moving `v1` does not trigger CI.
 
 Move the major tag (for example, `v1`) to each release in its series. Projects use that tag for CI installations under ADR-010. Within a major version a new check starts as a warning. ADR-022 allows T5 to start as an error in 1.x because it validates an explicit `role=…` attribute. ADR-023 keeps D6 at `error` in all editions and in `description`. Give projects a chance to check their targets with `v1.6.0` before moving `v1`.
 

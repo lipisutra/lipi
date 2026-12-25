@@ -40,9 +40,10 @@ only when they explicitly accept the result.
   Use isolated profiles so tests leave the user's language setting intact.
   Results still count after changes limited to the release date, work item statuses
   or results, or the generated workflow index.
-- Branches, pull requests and `v1` get quick checks, including Git diffs and
-  messages in both languages. Pushing `vX.Y.Z` starts the
-  [release matrix](.agents/README.md#release). Start CI manually only on explicit request.
+- Quick checks run only on pushes to `master` and pull requests. They cover
+  Git diffs and messages in both languages. Pushing `vX.Y.Z` starts the
+  [release matrix](.agents/README.md#release). Moving `v1` does not trigger CI.
+  Start CI manually only on explicit request.
   Ubuntu 24.04 runs the full English suite once on current Python. Only that
   run sets `LIPI_TEST_TIMING=1` for the six CLI budgets. The Python 3.9
   installation check and targeted macOS tests are also required. Add a focused

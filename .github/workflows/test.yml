@@ -2,11 +2,10 @@ name: test
 
 on:
   push:
-    branches: ['**']
-    # release-tests.yml calls this workflow for these tags with the full suite.
-    tags-ignore: ['v[0-9]+.[0-9]+.[0-9]+']
+    branches: [master]
   pull_request:
   workflow_dispatch:
+  # release-tests.yml calls the full matrix for vX.Y.Z tags.
   workflow_call:
     inputs:
       full_suite:
