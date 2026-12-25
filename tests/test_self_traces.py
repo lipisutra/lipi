@@ -1,6 +1,6 @@
 """test_self_traces.py — метки @trace в самом lipi (З18): пять сценариев на копиях. — lipi: ignore-trace
 
-Копия lipi (без .git и набора тестов) разворачивается как проект с двумя
+Копия lipi без .git разворачивается как проект с двумя
 редакциями описания. Метки чекера в `src/lipi/checker/` указывают на таблицу
 `docs/ru/codes.md`. На копии ставятся git-коммиты по датам и проверяется:
 
@@ -127,7 +127,7 @@ class SelfTraceCase(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="lipi-self-"))
         cls.base = cls.tmp / "base"
-        support.lipi_copy(cls.base)          # без .git и набора тестов: каталог — проект
+        support.lipi_copy(cls.base)
 
     @classmethod
     def tearDownClass(cls):

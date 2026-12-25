@@ -309,12 +309,9 @@ def seed(root, *, run_check=check):
 
 
 def lipi_copy(dst):
-    """Копия без истории Git, артефактов сборки и полного набора тестов."""
+    """Копия без истории Git и артефактов сборки. Работы могут ссылаться на любой тест."""
     shutil.copytree(LIPI, dst, ignore=shutil.ignore_patterns(
-        ".git", "__pycache__", "tests", "*.pyc", "build", "dist", "*.egg-info"))
-    (Path(dst) / "tests").mkdir()
-    for name in ("check_package.py", "test_move_batch.py"):
-        shutil.copy2(LIPI / "tests" / name, Path(dst) / "tests" / name)
+        ".git", "__pycache__", "*.pyc", "build", "dist", "*.egg-info"))
 
 
 class Case(unittest.TestCase):
