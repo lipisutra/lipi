@@ -1,4 +1,5 @@
 """Git snapshots, changed code markers and Markdown regions."""
+import shutil
 import sys
 import tempfile
 import unittest
@@ -20,13 +21,21 @@ SECOND = 'docs/concept.md#two'
 
 # @trace docs/ru/slice-diff.md#selection
 class SliceDiffGit(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory(prefix='lipi-diff-base-')
+        cls.addClassCleanup(tmp.cleanup)
+        cls.base = Path(tmp.name).resolve()
+        support.git_init(cls.base)
+        support.w(cls.base / 'docs/concept.md', '# Concept\n\n## One <a id="one"></a>\n\n'
+                  'One.\n\n## Two <a id="two"></a>\n\nTwo.\n')
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix='lipi-diff-git-')
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name).resolve()
-        support.git_init(self.root)
-        self.write('docs/concept.md', '# Concept\n\n## One <a id="one"></a>\n\n'
-                   'One.\n\n## Two <a id="two"></a>\n\nTwo.\n')
+        # Each copy owns its config, index and working tree, with no initial commit.
+        self.root = shutil.copytree(self.base, Path(tmp.name).resolve() / 'project',
+                                    symlinks=True)
 
     def write(self, path, content):
         support.w(self.root / path, content)

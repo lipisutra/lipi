@@ -8,10 +8,7 @@
 Запуск из корня lipi:
     python3 -m unittest discover -s tests -p "test_feedback.py" -v
 """
-import shutil
-import tempfile
 import unittest
-from pathlib import Path
 
 from tests import support
 
@@ -165,10 +162,14 @@ class FeedbackCheckTests(support.Case):
     def test_w4_closed_without_result(self):
         """W4: замечание в feedback «закрыто», а «Итог» не записан."""
         root = self.no_workflow()
-        support.w(feedback(root) / "iss-001-zakryto.md",
-                  GOOD_ISSUE.replace("- Status: open", "- Status: closed"))
-        code, out = support.check(root)
-        self.assertTrue(support.found(out, "W4"), out)
+        issue = feedback(root) / "iss-001-zakryto.md"
+        support.w(issue, GOOD_ISSUE.replace("- Status: open",
+                                           "- Status: closed\n- Closed: 2026-01-01"))
+        code, data = support.check_json_direct(root)
+        self.assertEqual(code, 1, data)
+        errors = [e for e in data["errors"] if e["code"] == "W4"]
+        self.assertEqual([e["file"] for e in errors], [issue.relative_to(root).as_posix()])
+        self.assertIn("- Result:", errors[0]["message"])
 
     def test_w6_broken_link(self):
         """W6: битая ссылка в замечании из feedback."""
@@ -209,10 +210,12 @@ class FeedbackCheckTests(support.Case):
         support.w(feedback(root) / "iss-002-iz-feedback.md", GOOD_ISSUE)
         code, out = support.reindex(root)
         self.assertEqual(code, 0, out)
-        index = (root / "workflow" / "INDEX.md").read_text(encoding="utf-8")
-        self.assertNotIn("ISS-002", index)
-        self.assertNotIn("lipi-feedback", index)
-        code, out = support.check(root)
+        issues = (root / "workflow/index/issues.md").read_text(encoding="utf-8")
+        self.assertIn("[ISS-001]", issues)
+        for page in (issues, (root / "workflow/INDEX.md").read_text(encoding="utf-8")):
+            self.assertNotIn("ISS-002", page)
+            self.assertNotIn("lipi-feedback", page)
+        code, out = support.check(root, env={"CI": "1"})
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W7"), out)
 
@@ -228,29 +231,13 @@ class FeedbackCheckTests(support.Case):
         self.assertFalse(support.found(out, "W5"), out)
 
 
-class CollectFeedbackTests(unittest.TestCase):
+class CollectFeedbackTests(support.CollectCase):
     """collect.py: замечание из .agents/lipi-feedback/ собирается как из workflow."""
 
-    def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="lipi-feedback-"))
-        self.vc = self.tmp / "lipicopy"
-        support.lipi_copy(self.vc)
-        shutil.rmtree(self.vc / "workflow")
-        (self.vc / "workflow").mkdir()
-
-    def tearDown(self):
-        shutil.rmtree(self.tmp, ignore_errors=True)
-
-    def collect(self, *roots):
-        """collect.py из копии lipi — чтобы не писать в настоящий lipi."""
-        return support.run(support.PY + [str(self.vc / "src" / "lipi" / "collect.py")]
-                           + [str(r) for r in roots])
+    seed_project = False
 
     def project(self, name="пример-проекта", workflow=None):
-        root = self.tmp / name
-        root.mkdir()
-        code, out = support.init(root)
-        self.assertEqual(code, 0, out)
+        root = super().project(name)
         if workflow is None:
             support.set_config(root, workflow=None)
         code, out = support.check(root, "new", "iss", "Правило мешает", "friction", "lipi")
@@ -260,8 +247,11 @@ class CollectFeedbackTests(unittest.TestCase):
     def test_collects_from_feedback(self):
         """Замечание из .agents/lipi-feedback/ переносится в копию lipi."""
         project = self.project()
+        issue = next(feedback(project).glob("iss-001-*.md"))
+        original = issue.read_bytes()
         code, out = self.collect(project)
         self.assertEqual(code, 0, out)
+        self.assertEqual(issue.read_bytes(), original)
         self.assertIn(support.localized('New issues: 1', "новых замечаний: 1"), out)
         self.assertIn(support.localized('collected: external d2796a ISS-001 → ', "забрано: external d2796a ISS-001 → "), out)
         self.assertNotIn(project.name, out)

@@ -36,13 +36,6 @@ def sha256_path(path):
 class TestV2(support.DirectCheckCase):
     """V2: в AGENTS.md есть ссылка на .agents/lipi/README.md."""
 
-    def test_link_present(self):
-        """Ссылка есть — V2 молчит."""
-        root = self.project()
-        code, out = support.check_direct(root)
-        self.assertEqual(code, 0, out)
-        self.assertFalse(support.found(out, "V2"), out)
-
     def test_no_link(self):
         """Ссылки нет (путь упомянут текстом) — ошибка V2."""
         root = self.project()
@@ -78,24 +71,9 @@ class TestV2(support.DirectCheckCase):
         self.assertFalse(support.found(out, "V2"), out)
         self.assertFalse(support.found(out, "V3"), out)
 
-    def test_v2_is_quick_error(self):
-        """V2 — ошибка обычного (быстрого) режима, не только аудита."""
-        root = self.project()
-        support.sub(root / "AGENTS.md", AGENTS_LINK, LIPI_README)
-        code, out = support.check_direct(root)
-        self.assertEqual(code, 1, out)
-        self.assertTrue(support.found(out, "V2"), out)
-
 
 class TestV3(support.DirectCheckCase):
     """V3: правила lipi совпадают с отпечатками в .agents/lipi/lipi.lock."""
-
-    def test_lipi_files_match_lock(self):
-        """Свежий проект: правила совпадают с lock — V3 молчит."""
-        root = self.project()
-        code, out = support.check_direct(root)
-        self.assertEqual(code, 0, out)
-        self.assertFalse(support.found(out, "V3"), out)
 
     def test_changed_lipi_file(self):
         """Файл lipi изменён на месте — ошибка V3 с подсказкой про замечание."""

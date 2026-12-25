@@ -233,6 +233,8 @@ class TestConfig(Case):
 
     def test_no_lock_no_baseline_not_an_error(self):
         root = self.project()
+        (root / support.LOCK_REL).unlink()
+        (root / support.BASE_REL).unlink()
         code, out = check(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(found(out, "C1"), out)

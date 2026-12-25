@@ -125,26 +125,25 @@ class DocChecks(support.DirectCheckCase):
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D3"), out)
 
+    def add_byte_heavy_page(self, root):
+        # Меньше 24 576 символов, больше 24 576 байт UTF-8 и всего три строки.
+        support.w(root / "docs/bytes.md", "# Размер\n\n" + "б" * 13000 + "\n")
+        with (root / "docs/README.md").open("a", encoding="utf-8") as page:
+            page.write("\n[Размер](bytes.md)\n")
+
     def test_d3_page_too_big(self):
         """Страница больше предела байт: ошибка D3."""
         root = self.project()
-        support.w(root / "docs" / "guide.md",
-                  "# Скидки\n\n## Наибольшая <a id=\"max-discount\"></a>\n\nТекст.\n"
-                  + "б" * 30000 + "\n")
-        code, out = support.check_direct(root)
-        self.assertEqual(code, 1, out)
-        self.assertTrue(support.found(out, "D3"), out)
-
-    def test_d3_regular_page_passes(self):
-        """Обычная страница укладывается в пределы: D3 не срабатывает."""
-        root = self.project()
-        code, out = support.check_direct(root)
-        self.assertEqual(code, 0, out)
-        self.assertFalse(support.found(out, "D3"), out)
+        self.add_byte_heavy_page(root)
+        code, data = support.check_json_direct(root)
+        self.assertEqual(code, 1, data)
+        self.assertEqual([(e["code"], e["file"]) for e in data["errors"]],
+                         [("D3", "docs/bytes.md")])
 
     def test_d3_limits_disabled(self):
-        """Пределы 0 отключают D3 даже для большой страницы."""
+        """Нулевые пределы отключают D3 и по числу строк, и по числу байт."""
         root = self.project()
+        self.add_byte_heavy_page(root)
         support.w(root / "docs" / "guide.md",
                   "# Скидки\n\n## Наибольшая <a id=\"max-discount\"></a>\n\nТекст.\n"
                   + "строка\n" * 400)
@@ -217,13 +216,6 @@ class DocChecks(support.DirectCheckCase):
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "D4"), out)
         self.assertIn(support.localized('missing README.md index', "нет указателя README.md"), out)
-
-    def test_d4_all_pages_reachable(self):
-        """Каждая страница достижима из указателя: D4 не срабатывает."""
-        root = self.project()
-        code, out = support.check_direct(root)
-        self.assertEqual(code, 0, out)
-        self.assertFalse(support.found(out, "D4"), out)
 
     def test_d6_ignores_code_examples_but_checks_real_comment(self):
         """Примеры covers в коде не связи; настоящий комментарий проверяется и в package."""

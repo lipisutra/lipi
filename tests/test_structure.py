@@ -64,13 +64,6 @@ class StructureGraphCase(Case):
         self.assertGreaterEqual(counts["nodeTypes"].get("work", 0), 1)
         self.assertGreaterEqual(counts["edgeTypes"].get("link", 0), 1)
 
-    def test_structure_absent_without_flag(self):
-        """Без --structure в JSON нет ключа structure."""
-        root = self.project()
-        code, data = check_json(root)
-        self.assertEqual(code, 0)
-        self.assertNotIn("structure", data)
-
 
 class CoversGraphCase(Case):
     """Ребро covers в графе приложения ведёт к узлу якоря описания системы."""

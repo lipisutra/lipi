@@ -111,7 +111,7 @@ class WorkflowLayoutTests(unittest.TestCase):
         self.assertEqual(next_number(self.project(), 'adr'), '010')
 
     def test_number_reservation_reads_names_only_in_both_archives(self):
-        for prefix, directory in TYPES.items():
+        for prefix, (directory, _) in TYPES.items():
             support.wb(self.root / ('workflow/history/%s/2022/%s-021-old.md' % (directory, prefix)), b'\xff')
             support.wb(self.root / ('history/%s/2021/%s-025-old.md' % (directory, prefix)), b'\xff')
         self.write_doc('.agents/lipi-feedback/iss-030-note.md', 'iss')
@@ -119,7 +119,8 @@ class WorkflowLayoutTests(unittest.TestCase):
         with patch.object(pr, 'page', side_effect=AssertionError('archive text read')):
             for prefix in TYPES:
                 self.assertEqual(next_number(pr, prefix), '031' if prefix == 'iss' else '026')
-                self.assertIn(25, reserved_numbers(pr, prefix))
+                expected = {21, 25, 30} if prefix == 'iss' else {21, 25}
+                self.assertEqual(reserved_numbers(pr, prefix), expected, prefix)
         _, docs, rep = self.scan()
         self.assertEqual(set(docs), {'iss-030'})
         self.assertEqual(rep.items, [])

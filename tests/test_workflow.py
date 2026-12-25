@@ -91,9 +91,12 @@ class WorkflowTests(support.DirectCheckCase):
     def test_w3_missing_h1(self):
         """W3: рабочий документ без заголовка первого уровня."""
         root = self.project()
-        support.w(support.doc(root, "pln"), "Текст без заголовка\n")
-        code, out = support.check_direct(root)
-        self.assertTrue(support.found(out, "W3"), out)
+        plan = support.doc(root, "pln")
+        support.sub(plan, "# Первый план\n", "")
+        code, data = support.check_json_direct(root)
+        self.assertEqual(code, 1, data)
+        self.assertIn((plan.relative_to(root).as_posix(), "no level-one heading"),
+                      [(e["file"], e["message"]) for e in data["errors"] if e["code"] == "W3"])
 
     def test_w3_missing_created_date(self):
         """W3: в шапке нет строки «Дата создания»."""
@@ -292,16 +295,23 @@ class WorkflowTests(support.DirectCheckCase):
         """В CI (и --staged/--diff/github) указатель не пишется — W7 остаётся."""
         root = self.project()
         support.header_set(root, "iss", {"Status": "in progress"})
+        index = root / "workflow/INDEX.md"
+        original = index.read_bytes()
         code, out = support.check(root, env={"CI": "1"})
         self.assertEqual(code, 1, out)
         self.assertTrue(support.found(out, "W7"), out)
+        self.assertEqual(index.read_bytes(), original)
 
     def test_w7_fresh_index(self):
-        """W7 не срабатывает: после --write-index всё чисто."""
+        """Явная запись работает и при выключенной автоматической пересборке."""
         root = self.project()
         support.header_set(root, "iss", {"Status": "in progress"})
-        support.check_direct(root, "--write-index")
-        code, out = support.check_direct(root)
+        index = root / "workflow/INDEX.md"
+        self.assertNotIn("[ISS-001]", index.read_text(encoding="utf-8"))
+        code, out = support.check(root, "--write-index", env={"CI": "1"})
+        self.assertEqual(code, 0, out)
+        self.assertIn("[ISS-001]", index.read_text(encoding="utf-8"))
+        code, out = support.check(root, env={"CI": "1"})
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W7"))
 
@@ -327,9 +337,17 @@ class WorkflowTests(support.DirectCheckCase):
             'section "Observation" is empty: status "open" requires "Observation"',
             'раздел «Observation» пуст — статус «open» требует: «Observation»'), out)
 
-    def test_w8_issue_open_filled(self):
-        """W8 не срабатывает: раздел «Что наблюдадается» заполнен (как в seed)."""
-        code, out = support.check_direct(self.project())
+    def test_w8_filled_issue_and_new_plan(self):
+        """У открытого замечания заполнен Observation, у нового плана разделы пусты."""
+        root = self.project()
+        issue = support.doc(root, "iss").read_text(encoding="utf-8")
+        plan = support.doc(root, "pln").read_text(encoding="utf-8")
+        self.assertIn("- Status: open\n", issue)
+        self.assertIn("## Observation\n\nТекст.", issue)
+        self.assertIn("- Status: new\n", plan)
+        for section in ("Purpose", "Completion criteria"):
+            self.assertRegex(plan, r"(?m)^## %s\n\s*(?:^## |\Z)" % section)
+        code, out = support.check_direct(root)
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "W8"))
 
@@ -411,12 +429,6 @@ class WorkflowTests(support.DirectCheckCase):
         support.header_set(root, "pln", {"Status": "pending acceptance"})
         code, out = support.check_direct(root)
         self.assertTrue(support.found(out, "W8"), out)
-
-    def test_w8_pln_new_without_sections(self):
-        """W8 не срабатывает: у плана «новый» разделы не обязательны (seed)."""
-        code, out = support.check_direct(self.project())
-        self.assertEqual(code, 0, out)
-        self.assertFalse(support.found(out, "W8"))
 
     def test_w8_pln_finished_without_sections(self):
         """W8 не срабатывает: у завершённого плана разделы не обязательны."""

@@ -65,8 +65,11 @@ class DecisionContracts(support.Case):
                 code, result = support.check_json(root, "--structure")
                 self.assertEqual(code, 0, result)
                 edges = result["structure"]["edges"]
-                self.assertEqual({edge["to"] for edge in edges
-                                  if edge["type"] in ("trace", "covers")}, {"ADR-001"})
+                self.assertCountEqual(
+                    [(e["from"], e["line"], e["to"]) for e in edges if e["type"] == "trace"],
+                    [("src/order.py", line, "ADR-001") for line in (1, 3, 5)])
+                self.assertEqual({(e["from"], e["to"]) for e in edges if e["type"] == "covers"},
+                                 {("docs/guide.md", "ADR-001")})
                 for alias in aliases:
                     with self.subTest(alias=alias):
                         result = support.slice_response(root, alias, full=True)

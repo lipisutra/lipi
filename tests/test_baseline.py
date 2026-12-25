@@ -398,13 +398,15 @@ class TestA6(support.DirectCheckCase):
         self.assertFalse(support.found(out, "A6"), out)
 
     def test_a6_silent_without_baseline(self):
-        code, out = support.check_direct(self.project(), "--audit")
+        root = self.project()
+        baseline_path(root).unlink()
+        code, out = support.check_direct(root, "--audit")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "A6"), out)
 
     def test_a6_silent_with_empty_baseline(self):
         root = self.project()
-        support.check_direct(root, "baseline")
+        self.assertEqual(entries(root), [])
         code, out = support.check_direct(root, "--audit")
         self.assertEqual(code, 0, out)
         self.assertFalse(support.found(out, "A6"), out)

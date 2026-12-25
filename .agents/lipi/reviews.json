@@ -78,6 +78,25 @@
       }
     },
     {
+      "head": "13528d1dc4af0fcf92d535ebcd51c02c25c4ad93",
+      "id": "19d16a6dee02bab531b2f61fa679e6eba2d624ce5510c875d342d3198165e261",
+      "reason": "Для каждого из трёх имён файла решения тест требует отдельную связь covers от docs/guide.md к ADR-001. Правило D6 о допустимости номера и его разрешении по T1 по-прежнему верно.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:15:14Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_decisions.py",
+        "sha256": "be2b74656f9d18a9c6217de53b0ab43856659d186249b928d42934414013a6db"
+      },
+      "target": {
+        "anchor": "d6",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "06455934af01812bb9988f4f143b000a08fd280c8d6bc3771a5030236e538c15"
+      }
+    },
+    {
       "head": "f85d6ad02efe7710e00dc977656415186af35558",
       "id": "1c78da5193cd0b7af1ce8f2676a81b5ea31709f67b346bfd4abf83f6f62b4d1c",
       "reason": "В ISS-042 прежние фикстуры Refines и все 13 целей проверены через build_slice и сверены с CLI. Повторные ссылки шапки учитываются, простой номер и строка в теле не добавляют обязательного решения.",
@@ -173,6 +192,25 @@
       }
     },
     {
+      "head": "13528d1dc4af0fcf92d535ebcd51c02c25c4ad93",
+      "id": "3658e3dd0a62ea20a4c87f62674953b2adb3fefb90700da32e52a35911e27dbb",
+      "reason": "Проверка теперь использует настоящие имена каталогов в обоих архивах и сверяет все занятые номера. Архивы в список живых работ не входят. Годовая раскладка и плоский каталог feedback соответствуют W10.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:15:16Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_workflow_layout.py",
+        "sha256": "da9690f3f0c9501a624fb144efb4f01515ec333e0511332d47bb803ed25951f4"
+      },
+      "target": {
+        "anchor": "w10",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "3dbc9187d84ca7404c6367a822b91137c0c4897b8e6404d7e725382211b9d111"
+      }
+    },
+    {
       "head": "581647120f0a417649bc945f4619ce7c5a1ec63c",
       "id": "372b820e609191ec0e74f575f5114d848db2f92ef1d82f70fb6038079270d35a",
       "reason": "The CLI fixture still checks exit 2 without docs, success with docs and D1 on a broken link. The new assertions concern the separate baseline command.",
@@ -211,6 +249,25 @@
       }
     },
     {
+      "head": "13528d1dc4af0fcf92d535ebcd51c02c25c4ad93",
+      "id": "3b56a6e7407c5d755f586593f8c189bce781d027ac370aec89012ccff8a04152",
+      "reason": "Копия начального репозитория по-прежнему без коммита, у каждого теста свой индекс и своя рабочая копия. Все 31 сценарий проходят, включая staged до первого коммита, удаления и смену только окончаний строк.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:15:25Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_slice_diff_git.py",
+        "sha256": "36ad95a1f232dfeb8bacd39907d27fed17e4fc141ac7675abbae3e02fb8407e5"
+      },
+      "target": {
+        "anchor": "selection",
+        "kind": "anchor",
+        "path": "docs/ru/slice-diff.md",
+        "sha256": "0e5034199d40d53eff370e4c6cdd68612db0bb7e22033d625769eca217b050f9"
+      }
+    },
+    {
       "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
       "id": "4d2fc2ed1cabb539f8addaca6c9eb55fea537161a285032e3d35d8f8036984c4",
       "reason": "Для страницы, якоря и формы цели сменился только способ вызова чекера. Сохранены код 1 и подсказки T1 на обоих языках, а корректная цель проходит.",
@@ -221,6 +278,25 @@
         "kind": "trace",
         "path": "tests/test_trace.py",
         "sha256": "429557e790cb25bc5bdb38584ead2bafa2c75581993f4706ff187b41259cda20"
+      },
+      "target": {
+        "anchor": "t1",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "356d28f3c4a3f59bf681008b5e18a274a6f505503d2530f4e2df7fc16707d292"
+      }
+    },
+    {
+      "head": "13528d1dc4af0fcf92d535ebcd51c02c25c4ad93",
+      "id": "4da7fbfdb37bb38ba75f5a53ba1c22063d850d20dc63ea67bab40135f153d076",
+      "reason": "Вместо объединённого множества целей проверены три отдельных ребра trace со строк 1, 3 и 5. ADR-1, ADR-0001 и adr-001 разрешаются в один ADR-001 по описанному правилу нормализации.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:15:20Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_decisions.py",
+        "sha256": "be2b74656f9d18a9c6217de53b0ab43856659d186249b928d42934414013a6db"
       },
       "target": {
         "anchor": "t1",
@@ -781,6 +857,44 @@
       }
     },
     {
+      "head": "13528d1dc4af0fcf92d535ebcd51c02c25c4ad93",
+      "id": "e7f256ef20ce165ae84a65911c8d5b1a0bfa5087df6982ea1991c49a81fd0022",
+      "reason": "Изменения в области метки касаются только тестов A6 с отсутствующей и пустой базовой линией. При наличии lock отсутствие ссылки в AGENTS.md по-прежнему даёт V2 даже с прежней записью в линии.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:15:21Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_baseline.py",
+        "sha256": "f7b21702660f9fc3c384cc1e11998e621c4cd22f2ec6fcc12d3b5ac071501eb3"
+      },
+      "target": {
+        "anchor": "v2",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "ae0fc5a5a3d3045fff8a7adedb2fead88d829f95181efa29e612bd6d1bf85cef"
+      }
+    },
+    {
+      "head": "13528d1dc4af0fcf92d535ebcd51c02c25c4ad93",
+      "id": "e97f9e2bb5d2e482187c52d58f0dd7b9abe37c4c271a9ab6a2ce9730830fc15e",
+      "reason": "В тестах A6 различены удалённый файл линии и пустой реестр после init. В обоих случаях аудит не сообщает о долге. Создание линии и исключение C1, V2 и предупреждений остаются в силе.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:15:23Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_baseline.py",
+        "sha256": "f7b21702660f9fc3c384cc1e11998e621c4cd22f2ec6fcc12d3b5ac071501eb3"
+      },
+      "target": {
+        "anchor": "baseline",
+        "kind": "anchor",
+        "path": "docs/ru/commands.md",
+        "sha256": "9c1a48f5345765aa72c7bb7560bbc4f20c007ca9cdf75889e66c75cda3e6acb6"
+      }
+    },
+    {
       "head": "de9a4f59e2e95e376d3d569505c17f11347db7ad",
       "id": "f04f87d6eee788eb3a0755e2d6bb996bdbfef006d9d62106f13fedcf2c68a164",
       "reason": "Карта относит обратные метки к слоям api, core::domain и client::ui даже при незакоммиченных файлах соседей. На двух размерах сверены числа по каждому слою и dirty всех трёх источников.",
@@ -816,6 +930,44 @@
         "kind": "anchor",
         "path": "docs/ru/codes.md",
         "sha256": "f5fc33f29e0c7838a55128bd05ea424bfa36a845cfc9a9ffc6fbfbc4ba3ee179"
+      }
+    },
+    {
+      "head": "13528d1dc4af0fcf92d535ebcd51c02c25c4ad93",
+      "id": "f449bea01ea49b6bf14529ef65ff06278b2b385db392546c4e0eb1e4b148eeb5",
+      "reason": "Тест теперь удаляет lipi.lock и baseline.json, созданные при init. Без обоих файлов код возврата равен 0. Это соответствует оговорке C1 о проверке существующих файлов.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:15:12Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_cli.py",
+        "sha256": "d7952ade5bb470d23417d34c6276f252a8b404fca4d359ccbf18ed2eaeb56c68"
+      },
+      "target": {
+        "anchor": "c1",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "10034941e32f3988e07467df192a76e95da23276c7863b7c4f7a28cf8deb2354"
+      }
+    },
+    {
+      "head": "13528d1dc4af0fcf92d535ebcd51c02c25c4ad93",
+      "id": "f66b47c81969c0fc49e5cdd33f3119eee7b18fae11340df6ad2fec073a8e2faa",
+      "reason": "Дополнена проверка номеров по именам архивных файлов без чтения шапки. Год живой работы по-прежнему сверяется с Created, а при несовпадении проверяется подсказка mv для всего каталога.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:15:18Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_workflow_layout.py",
+        "sha256": "da9690f3f0c9501a624fb144efb4f01515ec333e0511332d47bb803ed25951f4"
+      },
+      "target": {
+        "anchor": "w11",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "d1f0477b3757aebf6fb96145574661953e4021ad92db5a16d977ae61d4c94209"
       }
     },
     {

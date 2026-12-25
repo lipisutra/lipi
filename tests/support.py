@@ -32,7 +32,6 @@ VERSION = re.search(r'__version__\s*=\s*"([^"]+)"',
                     (SRC / "__init__.py").read_text(encoding="utf-8")).group(1)
 CHECK = SRC / "check.py"
 INIT = SRC / "init.py"
-COLLECT = SRC / "collect.py"
 DOCTOR = SRC / "doctor.py"
 MIGRATE = SRC / "migrate.py"
 CLI = SRC / "cli.py"
@@ -182,10 +181,6 @@ def slice_response(root, target, *, depth=1, role=None, full=False):
 
 def init(root, *args):
     return run(PY + [str(INIT), str(root)] + list(args))
-
-
-def collect(*projects):
-    return run(PY + [str(COLLECT)] + [str(p) for p in projects])
 
 
 def doctor(cwd, *args):
@@ -349,3 +344,24 @@ class Case(unittest.TestCase):
 class DirectCheckCase(Case):
     """Create the seed documents with the same in-process checker as the tests."""
     seed_check = staticmethod(check_direct)
+
+
+class CollectCase(DirectCheckCase):
+    """Изолированные источники и копия collect.py с пустым каталогом работ."""
+
+    def setUp(self):
+        self.work = Path(tempfile.mkdtemp(dir=self.tmp))
+        self.vc = self.work / "lipicopy"
+        shutil.copytree(SRC, self.vc / "src/lipi",
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        w(self.vc / "lipi.json", '{"workflow": "workflow"}\n')
+        (self.vc / "workflow").mkdir()
+
+    def project(self, name="пример-проекта"):
+        # Имя каталога входит в отпечаток источника, суффикс Case здесь не нужен.
+        return shutil.copytree(self.base, self.work / name)
+
+    def collect(self, *projects):
+        script = self.vc / "src/lipi/collect.py"
+        # Назначение определяется по пути скрипта, запуск идёт вне обоих проектов.
+        return run(PY + [str(script)] + [str(p) for p in projects], cwd=self.work)
