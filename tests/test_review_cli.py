@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -13,19 +14,26 @@ from tests import support
 
 # @trace docs/ru/review.md#confirm,docs/ru/review.md#json,docs/ru/review.md#prune
 class ReviewCLI(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory(prefix='lipi-review-base-')
+        cls.addClassCleanup(tmp.cleanup)
+        cls.base = Path(tmp.name)
+        support.w(cls.base / 'lipi.json', '{}\n')
+        support.w(cls.base / 'docs/api.md', '# API\n\n## Rule <a id="rule"></a>\n\nLimit 3.\n')
+        cls.source = '# %s docs/api.md#rule\nvalue = 2\n' % support.TAG
+        support.git_init(cls.base)
+        for day, text in enumerate((cls.source, cls.source.replace('2', '3')), start=1):
+            support.w(cls.base / 'src/a.py', text)
+            code, out = support.commit(cls.base, date=f'2026-01-{day:02}T10:00:00+00:00')
+            if code:
+                raise AssertionError(out)
+
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix='lipi-review-')
-        self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        tmp = tempfile.TemporaryDirectory(prefix='lipi-review-')
+        self.addCleanup(tmp.cleanup)
+        self.root = shutil.copytree(self.base, Path(tmp.name) / 'project', symlinks=True)
         self.state = self.root / '.agents/lipi/reviews.json'
-        self.write('lipi.json', '{}\n')
-        self.write('docs/api.md', '# API\n\n## Rule <a id="rule"></a>\n\nLimit 3.\n')
-        self.source = '# %s docs/api.md#rule\nvalue = 2\n' % support.TAG
-        self.write('src/a.py', self.source)
-        support.git_init(self.root)
-        support.commit(self.root, date='2026-01-01T10:00:00+00:00')
-        self.write('src/a.py', self.source.replace('2', '3'))
-        support.commit(self.root, date='2026-01-02T10:00:00+00:00')
 
     def write(self, path, text):
         support.w(self.root / path, text)

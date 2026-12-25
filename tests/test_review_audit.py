@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 
@@ -13,40 +14,53 @@ LATE = '2026-01-06T09:00:00Z'
 LATEST = '2026-01-07T10:00:00Z'
 
 
+def write_source(root, name, value):
+    support.w(root / f'src/{name}.py',
+              f'# {support.TAG} docs/api.md#rule\ndef {name}():\n    return {value}\n')
+
+
+def commit(repository, day):
+    code, output = support.commit(repository, date=f'2026-01-{day:02}T00:00:00+00:00')
+    if code:
+        raise AssertionError(output)
+    code, output = support.git(repository, 'rev-parse', 'HEAD')
+    if code:
+        raise AssertionError(output)
+    return output.strip()
+
+
+def prepare_project(root, repository):
+    support.w(root / 'lipi.json', '{"workflow": null}\n')
+    support.w(root / 'docs/README.md', '# Описание\n\n[Правило](api.md#rule)\n')
+    support.w(root / 'docs/api.md', '# Договор\n\n## Правило <a id="rule"></a>\n\nВерно.\n')
+    support.git_init(repository)
+    for name in 'abcd':
+        write_source(root, name, 0)
+    initial = commit(repository, 1)
+    for name in 'abcd':
+        write_source(root, name, 1)
+    return initial, commit(repository, 2)
+
+
 # @trace docs/ru/review.md#summary,docs/ru/checking.md#review-authors
 class ReviewAudit(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temporary = tempfile.TemporaryDirectory(prefix='lipi-review-audit-base-')
+        cls.addClassCleanup(temporary.cleanup)
+        cls.base = Path(temporary.name)
+        cls.initial, cls.before_registry = prepare_project(cls.base, cls.base)
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix='lipi-review-audit-')
         self.addCleanup(temporary.cleanup)
         self.workspace = Path(temporary.name)
-        project = self.workspace / 'project'
-        self.prepare_project(project, project)
+        self.root = shutil.copytree(self.base, self.workspace / 'project', symlinks=True)
+        self.repository = self.root
 
-    def prepare_project(self, root, repository):
-        self.root = root
-        self.repository = repository
-        self.registry = self.root / '.agents/lipi/reviews.json'
-        support.w(self.root / 'lipi.json', '{"workflow": null}\n')
-        support.w(self.root / 'docs/README.md', '# Описание\n\n[Правило](api.md#rule)\n')
-        support.w(self.root / 'docs/api.md', '# Договор\n\n## Правило <a id="rule"></a>\n\nВерно.\n')
-        for name in 'abcd':
-            self.write_source(name, 0)
-        support.git_init(self.repository)
-        self.initial = self.commit(1)
-        for name in 'abcd':
-            self.write_source(name, 1)
-        self.before_registry = self.commit(2)
-
-    def write_source(self, name, value):
-        support.w(self.root / f'src/{name}.py',
-                  f'# {support.TAG} docs/api.md#rule\ndef {name}():\n    return {value}\n')
-
-    def commit(self, day):
-        code, output = support.commit(self.repository, date=f'2026-01-{day:02}T00:00:00+00:00')
-        self.assertEqual(code, 0, output)
-        code, output = support.git(self.repository, 'rev-parse', 'HEAD')
-        self.assertEqual(code, 0, output)
-        return output.strip()
+    @property
+    def registry(self):
+        return self.root / '.agents/lipi/reviews.json'
 
     def command(self, *args, expected=0, cwd=None):
         code, output = support.cli(cwd or self.root, *args)
@@ -76,8 +90,8 @@ class ReviewAudit(unittest.TestCase):
     def test_authors_count_only_applied_reviews_and_use_latest_date(self):
         self.write_reviews(self.entry('b', 'анна', EARLY), self.entry('a', 'Анна', LATE),
                            self.entry('c', 'Анна', EARLY), self.entry('d', 'Анна', LATEST))
-        self.write_source('d', 2)
-        self.commit(3)
+        write_source(self.root, 'd', 2)
+        commit(self.repository, 3)
 
         result = self.json_command('audit')
         self.assertEqual(self.json_command('check', '--audit'), result)
@@ -109,16 +123,16 @@ class ReviewAudit(unittest.TestCase):
         unchanged = self.entry('a', 'старый автор', EARLY)
         replaced = self.entry('b', 'старый автор', EARLY)
         self.write_reviews(unchanged, replaced)
-        previous = self.commit(3)
-        self.write_source('b', 2)
-        self.commit(4)
+        previous = commit(self.repository, 3)
+        write_source(self.root, 'b', 2)
+        commit(self.repository, 4)
         updated = dict(unchanged, reviewer='новый автор', reviewed_at=LATEST, reason='Другая причина.')
         new_fingerprint = self.entry('b', 'Ли', LATE)
         new_obsolete = self.entry('c', 'Ли', EARLY)
         self.assertNotEqual(replaced['id'], new_fingerprint['id'])
         self.write_reviews(updated, replaced, new_fingerprint, new_obsolete)
-        self.write_source('c', 2)
-        self.commit(5)
+        write_source(self.root, 'c', 2)
+        commit(self.repository, 5)
 
         result = self.json_command('audit', '--reviews-since', previous)
         self.assertEqual(self.json_command('check', '--audit', '--reviews-since', previous), result)
@@ -149,7 +163,7 @@ class ReviewAudit(unittest.TestCase):
 
     def test_since_with_absent_current_registry_does_not_create_file(self):
         self.write_reviews(self.entry('a', 'Ли', EARLY))
-        previous = self.commit(3)
+        previous = commit(self.repository, 3)
         self.registry.unlink()
         summary = self.json_command('audit', '--reviews-since', 'HEAD')['summary']
         self.assertNotIn('reviewed_by', summary)
@@ -159,11 +173,12 @@ class ReviewAudit(unittest.TestCase):
         self.assertFalse(self.registry.exists())
 
     def test_since_uses_project_path_at_annotated_tag(self):
-        outer = self.workspace / 'repo'
-        self.prepare_project(outer / 'project', outer)
+        self.repository = self.workspace / 'repo'
+        self.root = self.repository / 'project'
+        self.initial, self.before_registry = prepare_project(self.root, self.repository)
         old = self.entry('a', 'Ли', EARLY)
         self.write_reviews(old)
-        previous = self.commit(3)
+        previous = commit(self.repository, 3)
         env = dict(os.environ, GIT_COMMITTER_DATE='2026-01-03T00:00:00+00:00')
         code, output = support.git(self.repository, 'tag', '-a', 'start', '-m', 'Start', env=env)
         self.assertEqual(code, 0, output)
@@ -207,7 +222,7 @@ class ReviewAudit(unittest.TestCase):
     def test_corrupt_historical_registry_is_a_c1_before_project_checks(self):
         support.w(self.registry, '{"schema": 1, "schema": 1, '
                   '"algorithm": "sha256-lines-v1", "entries": []}\n')
-        self.commit(3)
+        commit(self.repository, 3)
         self.registry.unlink()
         self.write_reviews(self.entry('a', 'Ли', EARLY))
         marker = self.add_check_that_writes_file()
@@ -223,11 +238,11 @@ class ReviewAudit(unittest.TestCase):
     def test_non_file_historical_registry_is_a_c1(self):
         child = self.registry / 'entry'
         support.w(child, 'registry directory\n')
-        directory = self.commit(3)
+        directory = commit(self.repository, 3)
         child.unlink()
         self.registry.rmdir()
         self.registry.symlink_to('missing.json')
-        symlink = self.commit(4)
+        symlink = commit(self.repository, 4)
         self.registry.unlink()
         self.write_reviews()
 

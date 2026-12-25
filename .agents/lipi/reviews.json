@@ -59,6 +59,25 @@
       }
     },
     {
+      "head": "d49713682426b6a22a4cf7a854734957f88e2ac9",
+      "id": "15972331c4710e47a9d375da93ef3cd68206d01f469679e7b3962dc9dc7bc47e",
+      "reason": "Подготовка репозитория вынесена на уровень класса. Ответы review проверяются через те же команды, включая диапазоны и token при --full, варианты выбора, код 2 и английский message в JSON при русском интерфейсе.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:38:12Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_review_cli.py",
+        "sha256": "6061b4a3abc1541b51e09116f228daf6aa6a6edf67c2e3b7207e20d5427cd3a4"
+      },
+      "target": {
+        "anchor": "json",
+        "kind": "anchor",
+        "path": "docs/ru/review.md",
+        "sha256": "0bcb9e84261a8c966aaa29022eb151e6b0ff90b6736b946b3c549b135fb9e473"
+      }
+    },
+    {
       "head": "f6d2756903aefdcd53947ecac06e70c1274e98cd",
       "id": "17d2357c9229b94fda9cbaf58e91c6db5d36c96f85f7ac2c0aee06fc0cc4ff1e",
       "reason": "The work-slice test still exercises the documented obey, code, targets order and checks that only the work ID contributes code while shared obligations retain their linked origins.",
@@ -344,6 +363,25 @@
       }
     },
     {
+      "head": "d49713682426b6a22a4cf7a854734957f88e2ac9",
+      "id": "56780b444908a9f6025b5026a79a4a1604392377d4e9a48c028c67af9b5ca45d",
+      "reason": "Каждый тест начинает с собственной копии без реестра и создаёт отметки внутри неё. Проверены удаление по подтверждению, пустой результат, сохранение неоднозначных и исключённых записей, отказ при изменении плана.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:38:14Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_review_cli.py",
+        "sha256": "6061b4a3abc1541b51e09116f228daf6aa6a6edf67c2e3b7207e20d5427cd3a4"
+      },
+      "target": {
+        "anchor": "prune",
+        "kind": "anchor",
+        "path": "docs/ru/review.md",
+        "sha256": "2f6f6aad656c9d1cad6b3de1f0eeb630cf3772668b202a9dbc3e742b8baa4eab"
+      }
+    },
+    {
       "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
       "id": "56c7ce1ef781efb711cadcd03fa1d347f77db2de998133775f61264a43381610",
       "reason": "Переименована вспомогательная функция заголовка столбца тестов. Порядок столбцов, права чтения и отсутствие столбцов недоступного источника сверены на обоих языках.",
@@ -360,6 +398,25 @@
         "kind": "anchor",
         "path": "docs/ru/map.md",
         "sha256": "3a26d4f6cf1358ac7413233dda40adf0bfe8c29810c3f172c151a991055ad62d"
+      }
+    },
+    {
+      "head": "d49713682426b6a22a4cf7a854734957f88e2ac9",
+      "id": "5d1cda6657112489b134bdc1d1ff601677f404e5f28c7d8e2b9f198c313f1180",
+      "reason": "Предпросмотр и подтверждение выполняются в отдельной копии с теми же двумя коммитами. Изменение HEAD, настроек, кода, описания или реестра по-прежнему отменяет подтверждение. Ошибка записи оставляет прежнее содержимое файла.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:38:10Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_review_cli.py",
+        "sha256": "6061b4a3abc1541b51e09116f228daf6aa6a6edf67c2e3b7207e20d5427cd3a4"
+      },
+      "target": {
+        "anchor": "confirm",
+        "kind": "anchor",
+        "path": "docs/ru/review.md",
+        "sha256": "09bbe173d0805573623c7c1b813eb4ef46d14f7921dadd17e3f04c1d084f5701"
       }
     },
     {
@@ -398,6 +455,44 @@
         "kind": "anchor",
         "path": "docs/ru/codes.md",
         "sha256": "874737d702bca18294c28aa8ca257b159cc43704707109f80bfe0f1e192cb87a"
+      }
+    },
+    {
+      "head": "d49713682426b6a22a4cf7a854734957f88e2ac9",
+      "id": "66579bdff8c813dd7db5b78804cb02d1b46eaa5ea7946bee85b053d9a3534d2b",
+      "reason": "У тестов общие исходные коммиты, но собственные Git-история и реестр после копирования. Сверены подсчёт по id, автор и время, отсутствие прежнего реестра и отдельный проект в подкаталоге с аннотированным тегом. Условия --reviews-since соблюдены.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:38:07Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_review_audit.py",
+        "sha256": "f53774f75feea73f899912fa585132077ad666e86d552abd926552a5bf530c03"
+      },
+      "target": {
+        "anchor": "review-authors",
+        "kind": "anchor",
+        "path": "docs/ru/checking.md",
+        "sha256": "c03bbacfbbd99685f20df1f64a891e79fcdc2d03c1aac75e1910b20ed77d7c7e"
+      }
+    },
+    {
+      "head": "d49713682426b6a22a4cf7a854734957f88e2ac9",
+      "id": "6ef96fc717665594d411589bab9d145c0a87249636ac171acd5b3268bcfd1231",
+      "reason": "Начальные ревизии и состояние до записи реестра совпадают с прежними. Тесты сводки по-прежнему различают три применённые и одну устаревшую отметку, A4: off, отсутствие файла и пустой реестр. Проверка T2 сохранена.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-25T11:38:09Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "tests/test_review_audit.py",
+        "sha256": "f53774f75feea73f899912fa585132077ad666e86d552abd926552a5bf530c03"
+      },
+      "target": {
+        "anchor": "summary",
+        "kind": "anchor",
+        "path": "docs/ru/review.md",
+        "sha256": "01f060465268b868bd03fc4fde45810127330ea773eb1035e16cb0e7998ae3c5"
       }
     },
     {
