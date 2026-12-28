@@ -2,7 +2,9 @@
 
 - Created: 2026-12-28
 - Updated: 2026-12-28
-- Status: in progress
+- Status: closed
+- Closed: 2026-12-28
+- Result: В Lipi 1.7.0 команды `new` и `collect` резервируют разные номера при одновременной работе в подключённых Git worktree. Ранее возникшие дубли разбирают вручную.
 - Kind: bug
 - Source: external 100658 ISS-010
 

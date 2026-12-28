@@ -16,6 +16,7 @@ Read this documentation [in Russian](../ru/README.md).
 | [Try one task](first-task.md) | Find an existing operation, connect a consumer, and check the right test |
 | [commands.md](commands.md) | Check, audit, update, and move commands, plus CI |
 | [workflow.md](workflow.md) | Workflow index files, the closure log, and regeneration |
+| [worktree.md](worktree.md) | Shared workflow document numbers across Git worktrees |
 | [move.md](move.md) | Move a page, directory, or list of files and update references |
 | [map.md](map.md) | Project-wide map of targets, code layers, and tests |
 | [slice.md](slice.md) | Rules, signals, code, and tests for a target before starting work |

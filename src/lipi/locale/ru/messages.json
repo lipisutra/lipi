@@ -200,8 +200,8 @@
     "text": "заполните разделы «Purpose» и «Completion criteria» — они обязательны при статусе «in progress» или «pending acceptance»"
   },
   "checker.commands.index_update_failed": {
-    "source_sha256": "594af7f5cec9c99fc12d1f05650438768d24e269e9ccf6ccbf5e6d5d88bbd70b",
-    "text": "указатель не обновлён: %s"
+    "source_sha256": "0350dadb1f9ba25cb2052c1089e5a458616606baf139cc476cf8dbb38164c15d",
+    "text": "Создан %s (%s), но указатель не обновлён: %s. Выполните lipi index."
   },
   "checker.commands.index_updated": {
     "source_sha256": "d5796f581c0ab70dd16aa1826fbaf3f8b9b0546f513d66b1006331ec2c2b59de",
@@ -1424,8 +1424,8 @@
     "text": "lipi ci: поддерживается только github"
   },
   "cli.help": {
-    "source_sha256": "4b3e6e41c500c4ce6850e01bb2fa924f637cc4ee9619a140386d391efa87f7da",
-    "text": "lipi — команда для работы с правилами lipi из папки проекта.\n\n    lipi guide                инструкция по развёртыванию в новом и в существующем\n                              проекте; исполнителю и ИИ-агенту читать перед init\n    lipi init [папка] [--type app] [--docs …] [--workflow …]\n              [--enforce] [--ci github] [--dry-run]\n                              применить установленную версию lipi к проекту:\n                              впервые — создать недостающий каркас, повторно —\n                              заменить файлы lipi и привести свой хук к enforce;\n                              настройки и заготовки существующего проекта\n                              сохраняются; --dry-run показывает без записи\n    lipi ci github [папка]    добавить в развёрнутый проект задание CI GitHub\n                              Actions: .github/workflows/lipi.yml — файл lipi,\n                              дальше его заменяет lipi init\n    lipi migrate [папка] [--apply]\n                              перенести рабочие материалы существующего проекта на\n                              правила lipi; без --apply печатает план и ничего не меняет\n    lipi mv старый новый [--apply]\n    lipi mv --from файл [--apply]\n                              перенести страницу, каталог или список файлов;\n                              без --apply — общий план без записи\n    lipi check                быстрые проверки; ненулевой код возврата, если есть ошибки\n         --staged             + предупредить, если код под меткой изменён, а описание нет\n                              (по проиндексированным изменениям; так зовёт pre-commit)\n         --diff A...B         то же по диапазону git (для CI)\n         --strict             считать предупреждения ошибками\n         --no-baseline        показать все ошибки, не учитывая базовую линию\n    lipi baseline [--prune]   записать текущие ошибки в .agents/lipi/baseline.json;\n                              --prune убирает исправленное и не добавляет нового\n    lipi audit                check + то, что требует суждения: залежавшиеся планы,\n                              очередь приёмки, старые замечания, длинные документы\n         --reviews-since REV  новые отметки просмотра по авторам относительно ревизии Git\n    lipi slice цель           срез под задачу; --diff база / --staged — по изменениям\n                              --format json, --full, --depth 2|3, --layer, --only\n    lipi review цель --at путь[:строка]\n                              просмотр пары A4; --confirm TOKEN --by автор --reason текст\n    lipi review --prune      план уборки устаревших отметок; --confirm TOKEN — применить\n    lipi map [--format json]  карта разметки: цели × слои × тесты; только читает\n    lipi doctor [папка]       диагностика развёртывания: версии Python и lipi,\n                              lock-файл, pre-commit, указатель, базовая\n                              линия; ничего не меняет\n    lipi index                пересобрать указатель рабочих материалов\n    lipi new тип \"Название\" [вид] [lipi]\n                              новый рабочий документ: pln, iss, dsc, adr, aud\n    lipi collect папка [...]  забрать из проектов замечания к самому lipi\n                              (из клона lipi или установки --editable)\n    lipi lang [язык]          показать или выбрать язык интерфейса\n    lipi selftest             проверка самого lipi\n    lipi version [--path]     версия; с --path — и путь к чекеру пакета\n    lipi help                 эта справка; то же выводит lipi без аргументов\n\ncheck, audit, index, baseline и new запускают чекер пакета lipi."
+    "source_sha256": "2a9771319307219be74695c768fb8347aefc8632452a6ee9a6baf8fbcd42c842",
+    "text": "lipi — команда для работы с правилами lipi из папки проекта.\n\n    lipi guide                инструкция по развёртыванию в новом и в существующем\n                              проекте; исполнителю и ИИ-агенту читать перед init\n    lipi init [папка] [--type app] [--docs …] [--workflow …]\n              [--enforce] [--ci github] [--dry-run]\n                              применить установленную версию lipi к проекту:\n                              впервые — создать недостающий каркас, повторно —\n                              заменить файлы lipi и привести свой хук к enforce;\n                              настройки и заготовки существующего проекта\n                              сохраняются; --dry-run показывает без записи\n    lipi ci github [папка]    добавить в развёрнутый проект задание CI GitHub\n                              Actions: .github/workflows/lipi.yml — файл lipi,\n                              дальше его заменяет lipi init\n    lipi migrate [папка] [--apply]\n                              перенести рабочие материалы существующего проекта на\n                              правила lipi; без --apply печатает план и ничего не меняет\n    lipi mv старый новый [--apply]\n    lipi mv --from файл [--apply]\n                              перенести страницу, каталог или список файлов;\n                              без --apply — общий план без записи\n    lipi check                быстрые проверки; ненулевой код возврата, если есть ошибки\n         --staged             + предупредить, если код под меткой изменён, а описание нет\n                              (по проиндексированным изменениям; так зовёт pre-commit)\n         --diff A...B         то же по диапазону git (для CI)\n         --strict             считать предупреждения ошибками\n         --no-baseline        показать все ошибки, не учитывая базовую линию\n    lipi baseline [--prune]   записать текущие ошибки в .agents/lipi/baseline.json;\n                              --prune убирает исправленное и не добавляет нового\n    lipi audit                check + то, что требует суждения: залежавшиеся планы,\n                              очередь приёмки, старые замечания, длинные документы\n         --reviews-since REV  новые отметки просмотра по авторам относительно ревизии Git\n    lipi slice цель           срез под задачу; --diff база / --staged — по изменениям\n                              --format json, --full, --depth 2|3, --layer, --only\n    lipi review цель --at путь[:строка]\n                              просмотр пары A4; --confirm TOKEN --by автор --reason текст\n    lipi review --prune      план уборки устаревших отметок; --confirm TOKEN — применить\n    lipi map [--format json]  карта разметки: цели × слои × тесты; только читает\n    lipi doctor [папка]       диагностика развёртывания: версии Python и lipi,\n                              lock-файл, pre-commit, указатель, базовая\n                              линия; ничего не меняет\n    lipi index                пересобрать указатель рабочих материалов\n    lipi new тип \"Название\" [вид] [lipi]\n                              новый рабочий документ: pln, iss, dsc, adr, aud\n    lipi worktree             общая нумерация документов в рабочих копиях Git\n    lipi collect папка [...]  забрать из проектов замечания к самому lipi\n                              (из клона lipi или установки --editable)\n    lipi lang [язык]          показать или выбрать язык интерфейса\n    lipi selftest             проверка самого lipi\n    lipi version [--path]     версия; с --path — и путь к чекеру пакета\n    lipi help                 эта справка; то же выводит lipi без аргументов\n\ncheck, audit, index, baseline и new запускают чекер пакета lipi."
   },
   "cli.no_tests": {
     "source_sha256": "d000a398d95f16f090f73d9f37194452c5f125992d528a20b8435d06af85fd6f",
@@ -1448,8 +1448,8 @@
     "text": "%s: настройки не читаются: %s"
   },
   "collect.index_failed": {
-    "source_sha256": "d08f927727137171c9e126595b8157e8adafba0ec58efb5c22336d29dd5f5c00",
-    "text": "указатель не обновлён: %s"
+    "source_sha256": "74f2342851075d74d80e98b591fd4198027c9dcb3aa99fc8f1b3b345d546d157",
+    "text": "Указатель не обновлён: %s. Выполните lipi index."
   },
   "collect.summary": {
     "source_sha256": "43af22482ad408b182fec4e7fd826a0061ea327f3ab1a9e19fe4ea0bf2f78932",
@@ -3886,5 +3886,105 @@
   "slice.signal.stale": {
     "source_sha256": "c72edafca30a4eb9d2b580cac536964124d94bd1ba004077d2671565a3a361a0",
     "text": "код менялся %s, позже раздела (%s)"
+  },
+  "worktree.available": {
+    "source_sha256": "ddd9818abacfde7afed60c93129175401439367a77e69ea93e0ddb3bb38e0bd9",
+    "text": "доступна"
+  },
+  "worktree.bad_registry": {
+    "source_sha256": "1d1f0dc0961bd2efbc8e026db4c42ca35570164fa4bf9fbe0f89c244a1499aaf",
+    "text": "Реестр рабочих копий отсутствует или повреждён: %s. Восстановите реестр перед выдачей номеров."
+  },
+  "worktree.connected": {
+    "source_sha256": "b9e9b53c8ef1bb79132118ff3b8260210a361e374d46a5bf9ed8a6fa5979b2c4",
+    "text": "Подключены: %s и %s"
+  },
+  "worktree.current_no": {
+    "source_sha256": "4d59a3e8f3d665cb2354a56601d1449d97bacd03f76d849f4741364bf700e162",
+    "text": "Текущая копия не подключена"
+  },
+  "worktree.current_yes": {
+    "source_sha256": "b6298a66077a3416d055c43b88d9a9a0985ccead6c8d8e315834014b572d50d9",
+    "text": "Текущая копия подключена"
+  },
+  "worktree.custom_config": {
+    "source_sha256": "ad464ec39402ce7de350ba9411f85c5c2ef1c3e5ffdc05879db82774f8470ceb",
+    "text": "Для общей нумерации нужен lipi.json проекта. Уберите --config."
+  },
+  "worktree.disconnected": {
+    "source_sha256": "2fe0497e743a75dee243f0ce160b47da9c40f9fb4b8d2da9e256052692a69253",
+    "text": "Отключена копия: %s"
+  },
+  "worktree.git_required": {
+    "source_sha256": "717d9f8ff5911083d78d9033cac59e6a816ce4507297d24d283589df30039ff2",
+    "text": "Запустите lipi worktree в рабочей копии Git."
+  },
+  "worktree.io": {
+    "source_sha256": "7cf85a6dbe8a394983de88110ce7778831dacd3898b610986a903a9d99cd933e",
+    "text": "Не удалось завершить операцию: %s"
+  },
+  "worktree.join": {
+    "source_sha256": "4c21f45a3b0c77b25bb3cb5d6c738c770d7aaa148cc45cafad5fca63a568b71d",
+    "text": "Действует общая нумерация. Сначала подключите эту копию: lipi worktree connect %s"
+  },
+  "worktree.locked": {
+    "source_sha256": "2a09972994d8d5d70996e50f4f078c6dec8a2db6cb362073b698fd1de905e3dc",
+    "text": "Истекло время ожидания блокировки нумерации: %s"
+  },
+  "worktree.member_config": {
+    "source_sha256": "a9e847c9b8c04d41e292bd43f120eb7b6374e38fccc7ae23ce34394a8702220a",
+    "text": "Не удалось прочитать настройки рабочей копии %s: %s"
+  },
+  "worktree.member_config_path": {
+    "source_sha256": "caefba88c011be69578d6b4f89952c3177fece9f32c8b5cb2b71acb8cb9ee3dd",
+    "text": "Настройки рабочей копии должны быть обычным файлом внутри проекта без символьных ссылок: %s"
+  },
+  "worktree.member_git": {
+    "source_sha256": "3e2ba0c717e36542a08f5b4488de56d6ab0982334671e9f9ce73f0937812f600",
+    "text": "Не удалось проверить рабочую копию Git %s: %s"
+  },
+  "worktree.member_identity": {
+    "source_sha256": "979e6bc84edd194d179b5e7630bb9b7a9e8a0cbc04a585715fbed9567426c224",
+    "text": "Путь не относится к зарегистрированной рабочей копии того же проекта Lipi: %s"
+  },
+  "worktree.member_path": {
+    "source_sha256": "33d222433bd1ed51ed110d71bc6ac6be0f0b76b6d43547ec040efe186a6683d5",
+    "text": "Каталог нумерации должен находиться внутри проекта без символьных ссылок и вложенных репозиториев: %s"
+  },
+  "worktree.member_scan": {
+    "source_sha256": "6aabd695271d3080eb81509ac2f5848e4217e3af914c77e8a4a27b259c2d7856",
+    "text": "Не удалось проверить занятые номера в %s: %s"
+  },
+  "worktree.member_setting": {
+    "source_sha256": "7ca271b96fb9ca76f05f85ad7ed4eb9375c99fd6f05d239c726df0c3c3f8fe28",
+    "text": "Неверный каталог нумерации в %s (%s)"
+  },
+  "worktree.member_unavailable": {
+    "source_sha256": "c42f92c3b37abe5f1351a793e0a82464e9f53eba0d0f05e715dcd670b1333963",
+    "text": "Рабочая копия Git недоступна: %s"
+  },
+  "worktree.missing": {
+    "source_sha256": "dbb5ef8204d9a81d4c505866ea4b42f8afc7abe3fb8d1bda532b20679c0a7897",
+    "text": "%s. Восстановите доступ или выполните lipi worktree disconnect %s"
+  },
+  "worktree.same": {
+    "source_sha256": "a692b5854b43f7b231eebd1d3e130e4aa7b189967e8ed4e7f7d167e616e73bce",
+    "text": "Укажите другую рабочую копию этого проекта."
+  },
+  "worktree.unavailable": {
+    "source_sha256": "1c0079edf2c2911f788683f8febfd57fecc8b1c99650d493b14863d787ed9694",
+    "text": "недоступна: %s"
+  },
+  "worktree.unknown": {
+    "source_sha256": "47f2a8d49ba7a4952916fe215597eabf26187f3546999c945fb3c57b45152b89",
+    "text": "Нет такого участника: %s. Выполните lipi worktree list."
+  },
+  "worktree.unsafe": {
+    "source_sha256": "0c59f546cfc39f4d36188ab60c021d475e3f90cd08672b098549223fa174cc3c",
+    "text": "Небезопасный путь для общей нумерации: %s"
+  },
+  "worktree.usage": {
+    "source_sha256": "07115f8fe49a1f53b7da10c8394a20154640c229b0fc32a5e1040332a18f0812",
+    "text": "Общая нумерация рабочих документов в локальных копиях одного репозитория Git.\n  lipi worktree connect ПУТЬ     подключить текущий проект и его копию\n  lipi worktree list             показать участников и их доступность\n  lipi worktree disconnect ПУТЬ  отключить копию, сохранив её файлы\nЗапускайте из корня проекта. ПУТЬ ведёт к корню проекта в другой копии."
   }
 }

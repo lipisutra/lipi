@@ -1,20 +1,21 @@
 # Команды lipi
 
-Запускайте команды из корня проекта; `mv` работает и из подкаталога.
-Чекер входит в установленный пакет. Установка — в [SETUP.md](../../SETUP.md).
+Запускайте команды из корня проекта. `mv` работает и из подкаталога.
+[Установка](../../SETUP.md).
 
 ## Работать с проектом
 
 | Команда | Назначение |
 | --- | --- |
-| <a id="help"></a>`lipi help` | Справка; то же без аргументов и с `-h`, `--help`, `?`, `/?`. `lipi help slice`, `lipi help map`, `lipi help mv` и `lipi help review` дают справку выбранной команды. |
+| <a id="help"></a>`lipi help` | Справка. То же без аргументов или с `-h`, `--help`, `?`, `/?`. `lipi help <команда>` работает для `slice`, `map`, `mv`, `review` и `worktree`. |
 | <a id="lang"></a>`lipi lang [язык]` | Показать или выбрать [язык интерфейса](settings.md#interface-language). Для русских заготовок выполните `lipi lang ru` перед первым `lipi init`. |
 | <a id="guide"></a>`lipi guide` | Печатает [SETUP](../../SETUP.md) из репозитория или установленного пакета; если страницы нет — её адрес на теге своей версии и код 1. |
 | <a id="check"></a>`lipi check` | [Быстрые проверки](checking.md). Без настроек нужны `docs/`, работы отключены. `--staged` добавляет детектор расхождения по индексу Git, `--diff A...B` — по диапазону. `--strict` считает предупреждения ошибками, `--no-baseline` показывает все ошибки. |
 | <a id="audit"></a>`lipi audit` | Check и расширенный [аудит](checking.md); справочно — ignore-trace и авторы отметок. `--reviews-since <ревизия>` показывает [новые отметки](checking.md#review-authors). |
 | <a id="index"></a>`lipi index` | Пересобирает полный [комплект указателей](workflow.md): короткий INDEX, живые списки и журнал по году поля `Closed`. |
 | <a id="baseline"></a>`lipi baseline [--prune]` | Нужны настройки. Ошибки пишутся в `.agents/lipi/baseline.json` (UTF-8, LF), как при первом `init`. C1, V2 и предупреждения исключены. `--prune` убирает исправленное. Храните в Git. |
-| <a id="new"></a>`lipi new <тип> "Название" [вид] [lipi]` | Сквозной номер, папка года (кроме ADR/feedback). Типы pln, iss, dsc, adr, aud. Имя pln без начальных `Plan:` и `План:`. Виды iss — bug, friction, request, question. Без workflow замечания для lipi идут в `.agents/lipi-feedback/`. Отдельный `-h` или `--help` после `new` даёт справку без записи, код 0. |
+| <a id="new"></a>`lipi new <тип> "Название" [вид] [lipi]` | Создаёт документ со следующим номером. [Типы и правила имён](rules.md#workflow). `-h` или `--help` после `new` даёт справку без записи, код 0. |
+| <a id="worktree"></a>`lipi worktree` <!-- covers: ADR-025 --> | Общие номера `new` и `collect` в Git worktree. `connect <путь>` подключает копии, `list` показывает состав, `disconnect <путь>` отключает копию. [Настройка](worktree.md). |
 | <a id="selftest"></a>`lipi selftest` | Запускает локальный набор unittest самого lipi из его репозитория. Если каталога тестов нет — сообщение и код 2. |
 | <a id="version"></a>`lipi version [--path]` | Версия пакета; `--path` добавляет путь к его чекеру. `lipi --version` — тот же обработчик. |
 

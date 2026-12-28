@@ -43,8 +43,9 @@ from lipi.checker.model import Project  # noqa: E402
 from lipi.checker.report import Report  # noqa: E402
 from lipi.checker.workflow import scan_workflow, slugify  # noqa: E402
 from lipi.checker.workflow_index import refresh_index  # noqa: E402
-from lipi.checker.workflow_layout import document_directory, reserved_numbers  # noqa: E402
+from lipi.checker.workflow_layout import document_directory  # noqa: E402
 from lipi.i18n import tr  # noqa: E402
+from lipi.worktree import WorktreeError, numbering  # noqa: E402
 
 
 def load(root):
@@ -60,12 +61,21 @@ def main():
     if sys.argv[1] in ("-h", "--help"):
         print(tr('collect.usage'))
         return 0
+    try:
+        with numbering(LIPI, "iss") as reserve:
+            return _collect(reserve)
+    except (WorktreeError, OSError, ValueError) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+
+
+# @trace ADR-025
+def _collect(reserve):
     lipi, lipi_docs = load(LIPI)
     if lipi.wf is None:
         print(tr('collect.workflow_missing'), file=sys.stderr)
         return 2
     have = set(d["header"].get(K_SOURCE, "") for d in lipi_docs.values())
-    nums = set(reserved_numbers(lipi, "iss")) | {0}
     today = datetime.date.today().isoformat()
     taken = 0
     for arg in sys.argv[1:]:
@@ -91,8 +101,8 @@ def main():
                                      or (rest[k].startswith("  ") and rest[k].strip())):
                 k += 1
             body = rest[k:]
-            num = max(nums) + 1
-            nums.add(num)
+            directory = document_directory(lipi, "iss", today)
+            num = reserve(lipi, directory)
             name = "iss-%03d-%s.md" % (num, slugify(d["title"]))
             kind = h.get(K_KIND, ISSUE_KINDS[1]).lower()
             head = ["# %s" % d["title"], "",
@@ -101,10 +111,11 @@ def main():
                     "- %s: open" % K_STATUS,
                     "- %s: %s" % (K_KIND, kind if kind in ISSUE_KINDS else "friction"),
                     "- %s: %s" % (K_SOURCE, source)]
-            dst = document_directory(lipi, "iss", today) / name
+            dst = directory / name
             dst.parent.mkdir(parents=True, exist_ok=True)
             text = "\n".join(head) + "\n\n" + "\n".join(body).strip("\n") + "\n"
-            dst.write_bytes(text.encode("utf-8"))
+            with dst.open("xb") as stream:
+                stream.write(text.encode("utf-8"))
             have.add(source)
             taken += 1
             print(tr('collect.collected') % (source, lipi.rel(dst)))

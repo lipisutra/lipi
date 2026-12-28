@@ -32,6 +32,8 @@ skip these decisions.
   at least three digits, and a hyphenated name in Latin letters.
 - Each prefix has its own sequence across years and the archive. A number
   stays with its document and is never reused.
+- Before creating documents in parallel Git worktrees, run
+  `lipi worktree connect <path-to-project>` to share the numbering sequence.
 - Decisions allow `001-….md`, `0001-….md`, and `adr-001-….md`. All three give
   the canonical ID `ADR-001`. Two files with the same ID are an error.
   If existing decisions omit the prefix, new decisions also omit it and

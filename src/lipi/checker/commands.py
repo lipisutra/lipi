@@ -117,7 +117,7 @@ def new_usage():
     return tr("checker.commands.new_usage") % "|".join(TYPES)
 
 
-def cmd_new(pr, argv, fmt="text"):
+def cmd_new(pr, argv, fmt="text", *, reserve=None):
     if len(argv) < 2 or argv[0] not in TYPES:
         print(new_usage(), file=sys.stderr)
         return 2
@@ -137,13 +137,13 @@ def cmd_new(pr, argv, fmt="text"):
         if kind not in ISSUE_KINDS:
             print(tr("checker.commands.issue_kind") % ", ".join(ISSUE_KINDS), file=sys.stderr)
             return 2
-    num = next_number(pr, prefix)
     today = datetime.date.today().isoformat()
     tdir = document_directory(pr, prefix, today, feedback=feedback)
     boundary = pr.root if is_within(tdir, pr.root) else pr.wf
     if pr.git_root is not None and has_symlink(tdir, boundary):
         print(tr("checker.commands.new_path_symlink") % tdir, file=sys.stderr)
         return 2
+    num = "%03d" % reserve(pr, tdir) if reserve else next_number(pr, prefix)
     file_prefix, file_num = prefix + '-', num
     if prefix == 'adr':
         names = decision_names(pr) or decision_names(pr, include_archived=True)
@@ -165,7 +165,8 @@ def cmd_new(pr, argv, fmt="text"):
             head.append("- %s: %s" % (K_ADDRESSEE, argv[3]))
     skeleton, required_headings = SKELETON[prefix]
     body = tr(skeleton, language=current_language()) % required_headings
-    path.write_bytes(("\n".join(head) + "\n\n" + body).encode("utf-8"))
+    with path.open("xb") as stream:
+        stream.write(("\n".join(head) + "\n\n" + body).encode("utf-8"))
     pr.refresh_git_files()
     pr.pages.pop(path, None)
     pr.mark_work_index = None
@@ -179,7 +180,8 @@ def cmd_new(pr, argv, fmt="text"):
         try:
             refresh_index(pr, docs)
         except (IndexErrorBase, OSError) as error:
-            print(tr("checker.commands.index_update_failed") % error, file=sys.stderr)
+            print(tr("checker.commands.index_update_failed")
+                  % (prefix.upper() + "-" + num, pr.rel(path), error), file=sys.stderr)
             return 2
     similar = similar_issues(pr, title, path, docs) if prefix == "iss" else []
     if fmt == "json":

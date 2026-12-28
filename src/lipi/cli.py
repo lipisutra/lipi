@@ -58,6 +58,9 @@ def main():
     cmd, rest = (argv[0], argv[1:]) if argv else ("help", [])
     # @trace docs/ru/commands.md#help
     if cmd in ("help", "-h", "--help", "?", "/?"):
+        if rest == ["worktree"]:
+            print(tr("worktree.usage"))
+            return 0
         if rest in (["slice"], ["map"], ["mv"], ["review"]):
             module = "move" if rest == ["mv"] else rest[0]
             return run(PACKAGE / (module + ".py"), ["--help"])
@@ -141,6 +144,10 @@ def main():
     # @trace docs/ru/commands.md#new
     if cmd == "new":
         return run(PACKAGE_CHECK, ["new"] + rest)
+    # @trace docs/ru/commands.md#worktree
+    if cmd == "worktree":
+        from lipi.worktree import main as worktree_main
+        return worktree_main(rest)
     # @trace docs/ru/commands.md#friction
     if cmd == "collect":
         return run(PACKAGE / "collect.py", rest)

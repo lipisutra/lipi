@@ -1,5 +1,22 @@
 # lipi releases
 
+## 1.7.0 — 2026-12-28
+
+- Use `lipi worktree connect PATH` to share document numbers across local
+  Git worktrees of the same project. `lipi new` and `lipi collect` reserve
+  numbers before writing files. Use `lipi worktree list` to check membership
+  and `lipi worktree disconnect PATH` to remove an unavailable copy.
+- An unconnected worktree of a project with shared numbering must join
+  before creating documents. Existing duplicates still require manual review.
+
+### Upgrading your project for 1.7.0
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates have changed. Run `lipi init`.
+
+Upgrade Lipi in all participating worktrees before connecting them.
+Run the first `connect` while no one is creating documents.
+
 ## 1.6.4 — 2026-12-28
 
 - `lipi new` handles `-h` and `--help` anywhere after `new`, including

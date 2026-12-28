@@ -11,7 +11,7 @@ from lipi import __version__
 from .audit import audit, review_base
 from .commands import cmd_baseline, cmd_new, new_usage, run_project_checks
 from .config import _read_json, load_config, validate_config
-from .conventions import CONFIG_NAME, INDEX, LOCK_NAME, MASTERPLAN, RE_DECISION_NAME, RE_DOC_NAME
+from .conventions import CONFIG_NAME, INDEX, LOCK_NAME, MASTERPLAN, RE_DECISION_NAME, RE_DOC_NAME, TYPES
 from .docs import (check_additional_covers, check_docs, check_edition_docs,
                    check_edition_links, check_links)
 from .model import Project, is_within, walk_md_agents
@@ -129,6 +129,16 @@ def main(argv=None):
     fmt = new_fmt or args.format
     # argparse accepts abbreviated options, so use the parsed format for the report.
     with use_language("en" if fmt == "json" else current_language()):
+        if new_args and new_args[0] in TYPES:
+            from lipi.worktree import WorktreeError, numbering
+            try:
+                # Check the member's paths before loading settings and the local file list.
+                with numbering(Path(args.root).resolve(), new_args[0],
+                               custom_config=args.config is not None) as reserve:
+                    return _check(args, fmt, new_args, baseline_args, ap, reserve)
+            except (WorktreeError, OSError) as exc:
+                print(exc, file=sys.stderr)
+                return 2
         return _check(args, fmt, new_args, baseline_args, ap)
 
 
@@ -211,7 +221,7 @@ def check_project_content(pr, rep, *, deployment_cfg, write_index=False, announc
     return pages, anchor_ids, covers, reachable, docs, index_files, mp_refs, rules, tags, tag_lines
 
 
-def _check(args, fmt, new_args, baseline_args, ap):
+def _check(args, fmt, new_args, baseline_args, ap, reserve=None):
     root = Path(args.root).resolve()
     try:
         cfg = load_config(root, args.config)
@@ -250,7 +260,7 @@ def _check(args, fmt, new_args, baseline_args, ap):
         if fmt == "text":
             print(tr("checker.runner.docs_only"), file=sys.stderr)
     if new_args is not None:
-        return cmd_new(pr, new_args, fmt)
+        return cmd_new(pr, new_args, fmt, reserve=reserve)
     if pr.docs is None and pr.wf is None and not (pr.decisions and pr.decisions.is_dir()):
         print(tr("checker.runner.no_project_directories"), file=sys.stderr)
         return 2

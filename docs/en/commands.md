@@ -8,20 +8,20 @@ state (ADR-010). See [README](../../README.md) and [SETUP.md](../../SETUP.md).
 
 | Command | Purpose |
 | --- | --- |
-| <a id="help"></a>`lipi help` | Show help. Equivalent to invoking `lipi` without arguments or with `-h`, `--help`, `?`, or `/?`. `lipi help slice`, `lipi help map`, `lipi help mv`, and `lipi help review` show help for that command. |
+| <a id="help"></a>`lipi help` | Show help. Equivalent to invoking `lipi` without arguments or with `-h`, `--help`, `?`, or `/?`. `lipi help <command>` shows help for `slice`, `map`, `mv`, `review`, and `worktree`. |
 | <a id="guide"></a>`lipi guide` | Print [SETUP](../../SETUP.md) from the repository or installed package. If the page is unavailable, print its address at the current version tag and exit with 1. |
 | <a id="check"></a>`lipi check` | Run [quick checks](checking.md). Without a settings file, checks require `docs/` and skip workflow documents. `--staged` adds staleness checks for the Git index, and `--diff A...B` compares a revision range. `--strict` treats warnings as errors. `--no-baseline` shows all errors. |
 | <a id="audit"></a>`lipi audit` | Run check and a detailed [audit](checking.md). Also reports ignored trace marker lines and review authors. `--reviews-since <revision>` shows [new review marks](checking.md#review-authors). |
 | <a id="index"></a>`lipi index` | Regenerate the [workflow index files](workflow.md), including the overview, active lists, and closure log by `Closed` year. |
 | <a id="baseline"></a>`lipi baseline [--prune]` | Requires a settings file. First setup and `baseline` record errors in `.agents/lipi/baseline.json` for comparison with later checks. Warnings, C1 and V2 are excluded. `--prune` removes fixed errors without adding new ones. Lipi writes the baseline as UTF-8 with LF. Commit it with the project. |
 | <a id="new"></a>`lipi new <type> "Title" [kind] [lipi]` | Create a document with the next ID in the creation year. ADR and feedback use flat directories. Plan filenames omit a leading `Plan:` or `План:`. Types are `pln`, `iss`, `dsc`, `adr`, and `aud`. An issue's `Kind` is `bug`, `friction`, `request`, or `question`. Recipient `lipi` allows an issue in `.agents/lipi-feedback/` if workflow documents are disabled. A separate `-h` or `--help` anywhere after `new` shows usage and exits with code 0 without writing files or taking an ID. |
+| <a id="worktree"></a>`lipi worktree` <!-- covers: ADR-025 --> | Share IDs for `new` and `collect` across Git worktrees. Use `connect <path>` before parallel work, `list` to see members, and `disconnect <path>` to remove one. See [setup and recovery](worktree.md). |
 | <a id="selftest"></a>`lipi selftest` | Run lipi's local unittest suite from its repository. A missing test directory produces a message and exit code 2. |
 | <a id="version"></a>`lipi version [--path]` | Show the package version. `--path` also shows the checker path. `lipi --version` invokes the same command. |
 | <a id="lang"></a>`lipi lang [language]` | Show or set the interface language for the current user. |
 
-English is the default. Run `lipi lang ru` before the first `lipi init` for Russian
-terminal output and starter files. Managed rules and CI use English. See
-[interface language](settings.md#interface-language) for the scope of the setting.
+English is the default. Before the first `lipi init`, run `lipi lang ru` for Russian output and starter files.
+Managed rules and CI use English. See [interface language](settings.md#interface-language).
 
 ```bash
 lipi map                            # Targets, code layers, and tests

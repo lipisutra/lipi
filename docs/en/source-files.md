@@ -10,6 +10,7 @@ command directly from source, use the entry point, for example
 - [src/lipi/checker/](https://github.com/lipisutra/lipi/tree/v1.0.0/src/lipi/checker/) contains the checker modules listed below.
 - [src/lipi/sources.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/sources.py) models connected sources, read boundaries, and Git state.
 - [src/lipi/collect.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/collect.py) gathers lipi feedback from projects.
+- [src/lipi/worktree.py](https://github.com/lipisutra/lipi/blob/v1.7.0/src/lipi/worktree.py) manages worktree membership and allocates shared document numbers.
 - [src/lipi/migrate.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/migrate.py) converts an existing project's workflow documents to the lipi format.
 - [src/lipi/doctor.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/doctor.py) diagnoses project versions, pre-commit, indexes, and the baseline.
 - [src/lipi/slice.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/slice.py) runs slices. `slice_index.py` gathers links, `slice_covers.py` follows `covers` to decisions, `slice_query.py` selects results, `slice_diff.py` reads Git changes, and `slice_output.py` applies limits and renders output.
@@ -33,6 +34,7 @@ command directly from source, use the entry point, for example
 | `state.py` | Version compatibility, lipi files, and the baseline |
 | `structure.py` | The link graph and staleness chains |
 | `commands.py`, `runner.py` | Command operations and check sequencing |
+| `worktree_members.py` | Project boundaries and reserved numbers in Git worktrees |
 
 [src/lipi/__init__.py](https://github.com/lipisutra/lipi/blob/v1.0.0/src/lipi/__init__.py) defines the shared version
 for the rules, scaffold, and checker.
