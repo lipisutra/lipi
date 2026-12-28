@@ -137,14 +137,25 @@ describes behavior.
 For tools and CI, `lipi check --format json` returns errors, warnings,
 and a summary in one JSON object. `--format github` emits GitHub Actions
 annotations. With `new`, JSON returns the created document's path and ID.
+
+## Structure graph <a id="structure"></a>
+
 `--structure` appends a graph with nodes for pages, explicit anchors,
 workflow documents, code files with trace markers, and rules. Edges
 come from links in documentation, workflow documents, instructions,
 and README, as well as `@trace`, `covers`, and master-plan links. `counts`
-breaks them down by type. The graph and T2 use `covers` only from `docs`
-outside `description`. [D6](codes.md#d6) also checks other editions and
-system documentation. `--staged` or `--diff` also includes the `stale`
-chain. The check set and codes stay the same.
+breaks them down by type.
+
+The graph includes every explicit `covers` link that resolves under
+[D6](codes.md#d6) in `docs`, `description`, and all `languages.editions`,
+including optional editions. Overlapping directories contribute each
+page's links once. Edges keep their direct target addresses and stop at
+external pages. Following a section's own `covers` to find a decision
+is a [slice](slice-covers.md) feature.
+
+With `--staged` or `--diff`, the graph also includes the staleness chain in
+`structure.stale`. Like [T2](codes.md#t2), this chain uses `covers` only
+from `docs` outside `description`.
 
 ## Reviewers and comparison to a revision <a id="review-authors"></a>
 

@@ -7,22 +7,24 @@ from .trace import touched_anchors, touched_places
 
 # --- Структура ---------------------------------------------------------------
 
-def build_structure(pr, pages, anchor_ids, covers, docs, tag_lines, mp_refs, reachable, extra):
+# @trace docs/ru/checking.md#structure,ADR-026
+def build_structure(pr, pages, anchor_ids, covers, docs, tag_lines, mp_refs, reachable, extra,
+                    *, additional=None):
     """Граф связей проекта: узлы и рёбра, которые чекер уже вычислил.
 
     Узлы: doc (страница описания), work (рабочий документ), anchor (явный
     якорь Markdown-файла, id «путь/страница.md#якорь» от корня), code (файл кода с метками
     @trace), rules (файл правил), file (прочее: мастер-план, указатель).
     Рёбра: link (страница -> файл, с якорем в поле anchor), anchor (якорь ->
-    страница), trace (код -> якорь или работа), covers (справка -> якорь или работа), ref
+    страница), trace (код -> якорь или работа), covers (описание -> якорь или работа), ref
     (мастер-план -> работа). Граф — производное представление, источник
     истины не он.
     """
     nodes, edges = [], []
     node_ids = set()
 
-    def target_path(target, page):
-        external = pr.mark_external.get(target)
+    def target_path(owner, target, page):
+        external = owner.mark_external.get(target)
         if external is not None:
             source = external['source']
             return '%s::%s' % (source.name, source.project.rel(page.path))
@@ -32,6 +34,19 @@ def build_structure(pr, pages, anchor_ids, covers, docs, tag_lines, mp_refs, rea
         if node["id"] not in node_ids:
             node_ids.add(node["id"])
             nodes.append(node)
+
+    def add_anchor(owner, aid, page, line):
+        path = target_path(owner, aid, page)
+        add({"id": aid, "type": "anchor", "path": path, "line": line})
+        edges.append({"from": aid, "to": path, "type": "anchor", "line": line})
+        return path
+
+    def add_work_targets(owner):
+        for did, page in sorted(owner.mark_work.items()):
+            local_id = owner.mark_external.get(did, {}).get('target', did)
+            add({"id": did, "type": "work", "path": target_path(owner, did, page),
+                 "prefix": local_id.partition("-")[0].lower(),
+                 "status": page.header().get(K_STATUS), "title": page.h1})
 
     def anchor_id(tpath, anchor):
         """id узла-якоря для ссылки: «путь/страница.md#якорь» от корня проекта."""
@@ -61,19 +76,13 @@ def build_structure(pr, pages, anchor_ids, covers, docs, tag_lines, mp_refs, rea
         emit_links(page, r)
 
     for aid, (page, line) in anchor_ids.items():
-        r = target_path(aid, page)
-        add({"id": aid, "type": "anchor", "path": r, "line": line})
-        edges.append({"from": aid, "to": r, "type": "anchor", "line": line})
+        add_anchor(pr, aid, page, line)
 
     for did, d in sorted(docs.items()):
         add({"id": did.upper(), "type": "work", "path": pr.rel(d["page"].path),
              "prefix": d["prefix"], "status": d.get("status"), "title": d.get("title")})
 
-    for did, page in sorted(pr.mark_work.items()):
-        local_id = pr.mark_external.get(did, {}).get('target', did)
-        add({"id": did, "type": "work", "path": target_path(did, page),
-             "prefix": local_id.partition("-")[0].lower(),
-             "status": page.header().get(K_STATUS), "title": page.h1})
+    add_work_targets(pr)
 
     for cfile, places in sorted(tag_lines.items()):
         add({"id": cfile, "type": "code", "path": cfile})
@@ -104,7 +113,7 @@ def build_structure(pr, pages, anchor_ids, covers, docs, tag_lines, mp_refs, rea
     # Раздел вне описания тоже имеет узел файла; известные правила и работы
     # уже добавлены выше под своими видами.
     for aid, (page, _) in anchor_ids.items():
-        r = target_path(aid, page)
+        r = target_path(pr, aid, page)
         if r not in node_ids:
             foreign = aid in pr.mark_external
             kind = ("rules" if not foreign and
@@ -112,6 +121,20 @@ def build_structure(pr, pages, anchor_ids, covers, docs, tag_lines, mp_refs, rea
             add({"id": r, "type": kind, "path": r})
             if not foreign:
                 emit_links(page, r)
+
+    # Дополняем готовый граф только прямыми связями D6 и недостающими узлами.
+    # Таблицы целей для T2, stale и аудита остаются прежними.
+    if additional:
+        validation, by_source = additional
+        add_work_targets(validation)
+        for aid, (page, line) in validation.mark_anchors.items():
+            if aid not in node_ids:
+                path = add_anchor(validation, aid, page, line)
+                add({"id": path, "type": "file", "path": path})
+        for source, targets in sorted(by_source.items()):
+            add({"id": source, "type": "file", "path": source})
+            for target in targets:
+                edges.append({"from": source, "to": target, "type": "covers"})
 
     node_types, edge_types = {}, {}
     for n in nodes:

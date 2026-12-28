@@ -287,6 +287,25 @@
       }
     },
     {
+      "head": "3fd22fc7c1f3d4afac5610586561024060ce0baf",
+      "id": "43eb9fb694486164cf04536d3fde6b1325ee464967225b01a1d57bdb5910498a",
+      "reason": "ISS-049 передаёт дополнительные цели D6 только в граф. Вызов scan_code и разрешение целей T1 не изменились. Тесты внешних целей и изоляции T4 прошли.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-28T16:27:22Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "src/lipi/checker/runner.py",
+        "sha256": "72fd98be1378021e793abab1b190080c1623abe8086d5b59eac8d23b9e9ce961"
+      },
+      "target": {
+        "anchor": "t1",
+        "kind": "anchor",
+        "path": "docs/ru/codes.md",
+        "sha256": "4d1618179cf8a8507d329e470c80db306ab8895af9cca862db31fc352645bed1"
+      }
+    },
+    {
       "head": "49505a1940d89c5cb7ad97681efc38cc161026d7",
       "id": "4d2fc2ed1cabb539f8addaca6c9eb55fea537161a285032e3d35d8f8036984c4",
       "reason": "Для страницы, якоря и формы цели сменился только способ вызова чекера. Сохранены код 1 и подсказки T1 на обоих языках, а корректная цель проходит.",
@@ -664,6 +683,25 @@
         "kind": "anchor",
         "path": "docs/ru/codes.md",
         "sha256": "668d7c6d9340f4026c0ad0e876b91d9d67f341973e63196e889af7edef48dbe6"
+      }
+    },
+    {
+      "head": "3fd22fc7c1f3d4afac5610586561024060ce0baf",
+      "id": "9a01c94a34183b633ae3a05411bd86d0b0a4fcbfe4a0d3697c4464894b0e088e",
+      "reason": "ISS-049 добавляет параметр structure к следующей функции check_project_content. Обработчик new по-прежнему выводит справку до записи и возвращает 0. Оба теста new --help пройдены.",
+      "relation": "trace",
+      "reviewed_at": "2026-12-28T16:27:08Z",
+      "reviewer": "Codex",
+      "source": {
+        "kind": "trace",
+        "path": "src/lipi/checker/runner.py",
+        "sha256": "8a9594c1e83ea199b5d1d16e1c23b39d92d01d06e2de977b3b910ad74cdb0e8f"
+      },
+      "target": {
+        "anchor": "new",
+        "kind": "anchor",
+        "path": "docs/ru/commands.md",
+        "sha256": "42401464472f60a98675c39d4b2589fec16f2280c4097f2c577f81c017e1df22"
       }
     },
     {

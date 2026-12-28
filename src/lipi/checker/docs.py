@@ -174,14 +174,15 @@ def _check_page_covers(pr, rep, page):
     return targets
 
 
-# @trace docs/ru/codes.md#d6,ADR-023
-def check_additional_covers(pr, rep, pages, editions):
-    """Проверить явные цели вне основной справки, не расширяя граф её связей."""
+# @trace docs/ru/codes.md#d6,docs/ru/checking.md#structure,ADR-023,ADR-026
+def check_additional_covers(pr, rep, pages, editions, *, collect=False):
+    """Проверить цели вне справки и по запросу вернуть связи и их узлы для графа."""
     if not editions and pr.descr is None:
         return
     checked = {p.path for p in pages if not is_within(p.path, pr.descr)}
     agents = pr.file_path(pr.root / "AGENTS.md")
     validation = pr.for_target_validation()
+    covers = {}
 
     def check(page):
         if page is None or page.path in checked or page.path == agents:
@@ -189,7 +190,9 @@ def check_additional_covers(pr, rep, pages, editions):
         if is_within(page.path, pr.wf) or is_within(page.path, pr.decisions):
             return
         checked.add(page.path)
-        _check_page_covers(validation, rep, page)
+        targets = _check_page_covers(validation, rep, page)
+        if collect and targets:
+            covers[pr.rel(page.path)] = targets
 
     for page in pages:
         check(page)
@@ -201,6 +204,8 @@ def check_additional_covers(pr, rep, pages, editions):
     if pr.descr is not None and not any(is_within(pr.descr, root) for root in roots):
         for path in pr.walk_md(pr.descr, skip=roots):
             check(pr.page(path))
+    if covers:
+        return validation, covers
 
 
 # @trace docs/ru/codes.md#l1,docs/ru/codes.md#l2

@@ -1,5 +1,19 @@
 # lipi releases
 
+## 1.9.0 — 2026-12-28
+
+- `lipi check --structure --format json` now includes direct `covers` links
+  from system documentation and all language editions, including optional
+  ones. The graph uses the targets resolved by D6, including external ADRs.
+  Overlapping documentation directories do not duplicate links.
+- T2 and `structure.stale` still track help pages in `docs` outside
+  `description`. Indirect decisions remain available through `lipi slice`.
+
+### Upgrading your project for 1.9.0
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates have changed. Run `lipi init`.
+
 ## 1.8.0 — 2026-12-28
 
 - Use `lipi map --roles` to compare producers and consumers across anchors,

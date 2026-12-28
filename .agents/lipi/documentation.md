@@ -87,6 +87,8 @@ In documentation, `covers` uses the same target syntax and rules:
 Check each explicit target in `docs`, every language edition (including
 optional ones), and `description`. An invalid target gives D6, an error
 by default. T3 and T4 apply independently of the D6 level.
+The graph in `lipi check --structure --format json` includes each direct
+`covers` link that resolves in these directories, including external targets.
 
 A connection under `repos` allows external targets such as
 `core::docs/api.md#request` or `core::ADR-018` in both traces and `covers`.
