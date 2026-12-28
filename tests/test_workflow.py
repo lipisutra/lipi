@@ -503,7 +503,26 @@ class WorkflowTests(support.DirectCheckCase):
         refs = [(e["line"], e["to"]) for e in data["structure"]["edges"] if e["type"] == "ref"]
         self.assertEqual(refs, [(3, "ISS-001")])
 
-    def test_w5_preserves_mentions_labels_and_relative_destinations(self):
+    def test_w5_external_labels_do_not_reference_local_work(self):
+        root = self.project()
+        support.header_set(root, "iss", {"Status": "closed", "Closed": date.today().isoformat(),
+                                         "Result": "Done"})
+        mp = root / "workflow/masterplan.md"
+        support.w(mp, "# Queue\n\n"
+                  "- [Other ISS-001](https://example.org/issues/1) and PLN-001\n"
+                  '- [**ISS-002** and [ISS-003]](<https://example.org/4> "ISS-004")\n'
+                  '- <a href="https://example.org/5"><b>ISS-005</b></a>\n'
+                  "- [ISS-006][Other] and [ISS-007][] and [ISS-008]\n"
+                  "- [see\nISS-009](https://example.org/9) and PLN-001\n\n"
+                  '[other]: https://example.org/6 "ISS-010"\n'
+                  "[ISS-007]: https://example.org/7\n"
+                  "[ISS-008]: https://example.org/8\n")
+        code, data = support.check_json_direct(root, "--no-baseline", "--structure")
+        self.assertEqual(code, 0, data["errors"])
+        refs = [(e["line"], e["to"]) for e in data["structure"]["edges"] if e["type"] == "ref"]
+        self.assertEqual(refs, [(3, "PLN-001"), (8, "PLN-001")])
+
+    def test_w5_preserves_mentions_local_labels_and_relative_destinations(self):
         root = self.project()
         support.header_set(root, "pln", {"Status": "completed", "Closed": date.today().isoformat(),
                                          "Result": "Done"})
@@ -514,12 +533,13 @@ class WorkflowTests(support.DirectCheckCase):
         support.w(mp, "# Queue\n\n"
                   "- [ISS-777](https://example.org/iss-888.md) and ISS-888\n"
                   f"- [previous plan]({plan})\n"
-                  "- ISS-001\n")
+                  "- ISS-001\n"
+                  "- [ISS-777](README.md)\n")
         code, data = support.check_json_direct(root, "--no-baseline")
         self.assertEqual(code, 1)
         self.assertTrue(any(e["code"] == "W2" for e in data["errors"]))
         self.assertCountEqual([(e["line"], e["subject"]) for e in data["errors"] if e["code"] == "W5"],
-                              [(3, "iss-777"), (3, "iss-888"), (4, "pln-001"), (5, "iss-001")])
+                              [(3, "iss-888"), (4, "pln-001"), (5, "iss-001"), (6, "iss-777")])
 
 
 # @trace docs/ru/commands.md#index

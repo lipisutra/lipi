@@ -14,7 +14,7 @@
 | <a id="audit"></a>`lipi audit` | Check и расширенный [аудит](checking.md); справочно — ignore-trace и авторы отметок. `--reviews-since <ревизия>` показывает [новые отметки](checking.md#review-authors). |
 | <a id="index"></a>`lipi index` | Пересобирает полный [комплект указателей](workflow.md): короткий INDEX, живые списки и журнал по году поля `Closed`. |
 | <a id="baseline"></a>`lipi baseline [--prune]` | Нужны настройки. Ошибки пишутся в `.agents/lipi/baseline.json` (UTF-8, LF), как при первом `init`. C1, V2 и предупреждения исключены. `--prune` убирает исправленное. Храните в Git. |
-| <a id="new"></a>`lipi new <тип> "Название" [вид] [lipi]` | Сквозной номер, каталог года (кроме ADR/feedback). Типы: pln, iss, dsc, adr, aud. В имени pln опускаются начальные `Plan:` и `План:`. Для iss: bug, friction, request, question; адресат lipi допускает запись в `.agents/lipi-feedback/` при отключённых рабочих материалах. |
+| <a id="new"></a>`lipi new <тип> "Название" [вид] [lipi]` | Сквозной номер, папка года (кроме ADR/feedback). Типы pln, iss, dsc, adr, aud. Имя pln без начальных `Plan:` и `План:`. Виды iss — bug, friction, request, question. Без workflow замечания для lipi идут в `.agents/lipi-feedback/`. Отдельный `-h` или `--help` после `new` даёт справку без записи, код 0. |
 | <a id="selftest"></a>`lipi selftest` | Запускает локальный набор unittest самого lipi из его репозитория. Если каталога тестов нет — сообщение и код 2. |
 | <a id="version"></a>`lipi version [--path]` | Версия пакета; `--path` добавляет путь к его чекеру. `lipi --version` — тот же обработчик. |
 

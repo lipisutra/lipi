@@ -159,6 +159,8 @@ with a link to its plan or issue and any dependencies.
 - Keep statuses, results, check counts, and history in the work items
   and index.
 - Remove completed work. The checker flags it if it stays in the master plan.
+- Link to local work items with relative paths. W5 skips external links,
+  including IDs in their labels.
 - Keep the master plan within its size limit. Move details into plans.
 
 ## Archive <a id="history"></a>

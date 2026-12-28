@@ -113,10 +113,13 @@ def similar_issues(pr, title, path, docs):
     return [item for _, item in ranked[:5]]
 
 
+def new_usage():
+    return tr("checker.commands.new_usage") % "|".join(TYPES)
+
+
 def cmd_new(pr, argv, fmt="text"):
     if len(argv) < 2 or argv[0] not in TYPES:
-        print(tr("checker.commands.new_usage") % "|".join(TYPES),
-              file=sys.stderr)
+        print(new_usage(), file=sys.stderr)
         return 2
     prefix, title = argv[0], argv[1]
     to_lipi = len(argv) > 3 and argv[3].strip().lower() == "lipi"

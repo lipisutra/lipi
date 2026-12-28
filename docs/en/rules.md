@@ -198,6 +198,8 @@ See the [agent documentation rules](https://github.com/lipisutra/lipi/blob/v1.0.
 - **The master plan** `masterplan.md` lists only upcoming work the user
   has chosen, with its order and dependencies, one line per item.
   Completed work raises an error there. The file has a size limit.
+  Use relative links for local work. Each project has its own IDs, so
+  [W5](codes.md#w5) skips external links, including their labels.
 - `history/` is the archive. Regular reads and checks skip it.
 
 See `.agents/lipi/workflow.md` in your project for the rules applied by `lipi init`.

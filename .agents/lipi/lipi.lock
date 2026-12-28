@@ -3,7 +3,7 @@
   "files": {
     ".agents/lipi/README.md": "b1a2d4103fc417995cabfb60f70d16bf235005c36082fd721e8b906c67407d15",
     ".agents/lipi/documentation.md": "de55a4fe11aee76f3172699e4804ca2f0844e2a12a79df6cd1019f3a26ce82b5",
-    ".agents/lipi/workflow.md": "71da0ec909144348cd52aee50e36f7352372e66a95d0df64d310e4b5ad882f1a"
+    ".agents/lipi/workflow.md": "5966ef6f933305948088298820c3617f6ee509b77f99bc33ac96c690e02959d0"
   },
-  "lipi": "1.6.3"
+  "lipi": "1.6.4"
 }

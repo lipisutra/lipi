@@ -5,6 +5,8 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 
+from .conventions import RE_SCHEME
+
 
 def _blank(text):
     return ''.join('\n' if char == '\n' else ' ' for char in text)
@@ -74,38 +76,60 @@ def _destination(text, start):
     return (start, pos) if pos > start and depth == 0 else None
 
 
-def _link_spans(masked, *, navigation_only=False):
-    # Links/images share the same destination syntax; labels stay untouched.
+_REFERENCE_LABEL = re.compile(r'\[([^\]\n]*)\]')
+_TITLE = r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\)'''
+_INLINE_END = re.compile(rf'\s*(?:{_TITLE})?\s*\)')
+_DEFINITION_END = re.compile(rf'>?(?:[ \t]+(?:{_TITLE}))?')
+
+
+def _reference_key(label):
+    return ' '.join(label.split()).casefold()
+
+
+def _link_spans(masked, *, navigation_only=False, resolve_references=False):
+    """Yield the destination span and the enclosing Markdown link span."""
+    references = {}
+    if not navigation_only:
+        for match in re.finditer(r'^ {0,3}\[([^\]\n]+)\]:[ \t]*', masked, re.M):
+            span = _destination(masked, match.end())
+            if span:
+                end = _DEFINITION_END.match(masked, span[1]).end()
+                yield span, (match.start(), end)
+                if resolve_references:
+                    references.setdefault(_reference_key(match[1]), span)
+
     pos, brackets = 0, []
     while pos < len(masked):
         if masked[pos] == '\\':
             pos += 2
             continue
         if masked.startswith('![', pos):
-            brackets.append(True)
+            brackets.append((pos, True))
             pos += 1
         elif masked[pos] == '[':
-            brackets.append(False)
+            brackets.append((pos, False))
         elif masked[pos] == ']' and brackets:
-            image = brackets.pop()
+            opening, image = brackets.pop()
             span = _destination(masked, pos + 2) if masked[pos:pos + 2] == '](' else None
             if span:
                 end = span[1] + (masked[span[1]:span[1] + 1] == '>')
                 # A destination without a closing link is plain text, not a link.
-                tail = re.match(r'''\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\))?\s*\)''',
-                                masked[end:])
+                tail = _INLINE_END.match(masked, end)
                 if tail:
                     if not (navigation_only and image):
-                        yield span
-                    pos = end + tail.end()
+                        yield span, (opening, tail.end())
+                    pos = tail.end()
+                    continue
+            if references:
+                # Full [label][key], collapsed [key][] and shortcut [key] links.
+                key = _REFERENCE_LABEL.match(masked, pos + 1)
+                label = key[1] if key and key[1] else masked[opening + (2 if image else 1):pos]
+                target = references.get(_reference_key(label))
+                if target:
+                    pos = key.end() if key else pos + 1
+                    yield target, (opening, pos)
                     continue
         pos += 1
-    if not navigation_only:
-        for match in re.finditer(r'^ {0,3}\[[^\]\n]+\]:[ \t]*', masked, re.M):
-            span = _destination(masked, match.end())
-            if span:
-                yield span
-
 
 
 @dataclass(frozen=True)
@@ -129,18 +153,27 @@ class Link:
 _NAME = r'''[^\s"'<>/=\x00-\x1f]+'''
 _VALUE = r'''"[^"]*"|'[^']*'|[^\s"'=<>`]+'''
 _ATTR = rf'''\s+({_NAME})(?:\s*=\s*({_VALUE}))?'''
-_TAG = re.compile(rf'''<!--.*?(?:-->|\Z)|<([a-zA-Z][a-zA-Z0-9:-]*)(?:{_ATTR})*\s*/?>''', re.S)
+_TAG = re.compile(rf'''<!--.*?(?:-->|\Z)|</[aA]\s*>|<([a-zA-Z][a-zA-Z0-9:-]*)(?:{_ATTR})*\s*/?>''', re.S)
 _ATTRIBUTE = re.compile(_ATTR)
 
 
-def links_in_mask(masked, source, *, navigation_only=False):
-    """Yield HTML and Markdown destinations in source order; offsets refer to source."""
+def _link_regions(masked, source, *, navigation_only=False, resolve_references=False):
+    """Keep destination offsets for edits and the enclosing span for text searches."""
     links, chunks, cursor = [], [], 0
+    anchor = None
     for tag in _TAG.finditer(masked):
         name = tag[1]
+        if tag[0].startswith('</'):
+            if anchor is not None:
+                link, (start, _) = links[anchor]
+                links[anchor] = link, (start, tag.end())
+                anchor = None
+            continue
         if name:
             if masked[tag.start() - 1:tag.start()] == '\\':
                 continue
+            if name.lower() == 'a':
+                anchor = None
             if not tag[2]:
                 continue
             # An angle-delimited Markdown destination may itself look like a tag.
@@ -158,14 +191,34 @@ def links_in_mask(masked, source, *, navigation_only=False):
                 if quote_char:
                     start += 1
                     end -= 1
-                links.append(Link(start, end, html.unescape(source[start:end]), quote_char))
+                if name.lower() == 'a' and not tag[0].endswith('/>'):
+                    anchor = len(links)
+                link = Link(start, end, html.unescape(source[start:end]), quote_char)
+                links.append((link, tag.span()))
                 break
         chunks.extend((masked[cursor:tag.start()], _blank(tag[0])))
         cursor = tag.end()
     if chunks:
         masked = ''.join(chunks) + masked[cursor:]
-    links.extend(Link(start, end, source[start:end])
-                 for start, end in _link_spans(masked, navigation_only=navigation_only))
+    yield from links
+    for (start, end), region in _link_spans(masked, navigation_only=navigation_only,
+                                             resolve_references=resolve_references):
+        yield Link(start, end, source[start:end]), region
+
+
+# @trace docs/ru/codes.md#w5
+def mask_external_links(text):
+    """Hide external links including labels, preserving offsets and line numbers."""
+    visible = list(text)
+    for link, (start, end) in _link_regions(mask_examples(text), text, resolve_references=True):
+        if RE_SCHEME.match(link.address):
+            visible[start:end] = _blank(text[start:end])
+    return ''.join(visible)
+
+
+def links_in_mask(masked, source, *, navigation_only=False):
+    """Yield HTML and Markdown destinations in source order; offsets refer to source."""
+    links = (link for link, _ in _link_regions(masked, source, navigation_only=navigation_only))
     return sorted(links, key=lambda link: link.start)
 
 

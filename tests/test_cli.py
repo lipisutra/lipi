@@ -682,6 +682,40 @@ class TestCli(unittest.TestCase):
         self.assertTrue(any((p / "workflow" / "plan").glob("[0-9][0-9][0-9][0-9]/pln-001-*")))
 
     # @trace docs/ru/commands.md#new
+    def test_new_help_never_creates_documents_or_updates_indexes(self):
+        root = self.tmp / "project"
+        root.mkdir()
+        code, out = cli(root, "init")
+        self.assertEqual(code, 0, out)
+
+        def snapshot():
+            return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+        before = snapshot()
+        for args in (("--help",), ("aud", "--help"), ("iss", "--help", "question"),
+                     ("pln", "--help"), ("dsc", "-h"), ("adr", "-h"),
+                     ("aud", "Example", "--help"), ("--format", "json", "iss", "-h")):
+            with self.subTest(args=args):
+                code, out = support.check_direct(root, "new", *args)
+                self.assertEqual(code, 0, out)
+                self.assertIn("lipi new", out)
+                self.assertEqual(snapshot(), before)
+
+        code, out = cli(root, "new", "aud", "How --help works", "--format", "json")
+        self.assertEqual(code, 0, out)
+        created = json.loads(out)
+        self.assertEqual(created["id"], "AUD-001")
+        self.assertEqual((root / created["path"]).read_text(encoding="utf-8").splitlines()[0],
+                         "# How --help works")
+
+    def test_new_help_precedes_project_validation(self):
+        support.w(self.tmp / "lipi.json", "{")
+        code, out = cli(self.tmp, "new", "aud", "--help")
+        self.assertEqual(code, 0, out)
+        self.assertIn("lipi new", out)
+        self.assertIn(support.localized('"Title"', '"Название"'), out)
+        self.assertEqual(list(self.tmp.iterdir()), [self.tmp / "lipi.json"])
+
     def test_new_via_cli(self):
         p = self.tmp / "p"
         p.mkdir()

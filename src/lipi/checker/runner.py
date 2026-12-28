@@ -9,7 +9,7 @@ from pathlib import Path
 from lipi.i18n import ArgumentParser, cli_output, current_language, tr, use_language
 from lipi import __version__
 from .audit import audit, review_base
-from .commands import cmd_baseline, cmd_new, run_project_checks
+from .commands import cmd_baseline, cmd_new, new_usage, run_project_checks
 from .config import _read_json, load_config, validate_config
 from .conventions import CONFIG_NAME, INDEX, LOCK_NAME, MASTERPLAN, RE_DECISION_NAME, RE_DOC_NAME
 from .docs import (check_additional_covers, check_docs, check_edition_docs,
@@ -72,15 +72,22 @@ def _print_reviewers(rows):
 @cli_output
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    new_args, new_fmt, baseline_args = None, None, None
+    # new и baseline также могут быть именами Git-ревизий.
+    command = next((i for i, arg in enumerate(argv) if arg in ("new", "baseline")
+                    and (i == 0 or argv[i - 1] != "--reviews-since")), None)
+    # @trace docs/ru/commands.md#new
+    # new consumes its own positional arguments, so argparse never sees these flags.
+    if command is not None and argv[command] == "new" and any(
+            arg in ("-h", "--help") for arg in argv[command + 1:]):
+        with use_language(current_language()):
+            print(new_usage())
+        return 0
     # --json удалён: машинный вывод — --format json. В new ключ тоже не
     # принимается, а argparse увидел бы его только до new.
     if "--json" in argv:
         print(tr("checker.runner.removed_json_flag"), file=sys.stderr)
         return 2
-    new_args, new_fmt, baseline_args = None, None, None
-    # new и baseline также могут быть именами Git-ревизий.
-    command = next((i for i, arg in enumerate(argv) if arg in ("new", "baseline")
-                    and (i == 0 or argv[i - 1] != "--reviews-since")), None)
     subcommand_options = []
     if command is not None:
         name = argv[command]

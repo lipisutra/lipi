@@ -1,5 +1,17 @@
 # lipi releases
 
+## 1.6.4 — 2026-12-28
+
+- `lipi new` handles `-h` and `--help` anywhere after `new`, including
+  after the document type or title. Help leaves files and IDs untouched.
+- W5 and `lipi check --structure` skip external links in the master plan,
+  including their labels. Use relative links for local work items.
+
+### Upgrading your project for 1.6.4
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates have changed. Run `lipi init`.
+
 ## 1.6.3 — 2026-12-25
 
 - When you enable workflow documents in `lipi.json` and the master plan is
