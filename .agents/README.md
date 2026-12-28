@@ -76,9 +76,9 @@ local to this repository and leave users’ Git settings alone.
 
 See [Verification and reflection in the repository’s AGENTS.md](https://github.com/lipisutra/lipi/blob/master/AGENTS.md#verification-and-reflection).
 
-The release workflow installs the tagged source archive in a clean virtual
-environment on each Ubuntu job. To repeat the current Python package check,
-run [tests/check_package.py](https://github.com/lipisutra/lipi/blob/master/tests/check_package.py)
+The `full` and `minimum` jobs each install the candidate commit from a source
+archive in a clean virtual environment. To repeat the package check on the
+latest stable Python, run [tests/check_package.py](https://github.com/lipisutra/lipi/blob/master/tests/check_package.py)
 with the installed environment's Python and `--source` pointing to a snapshot
 of the same revision. Run outside the checkout and snapshot with `PYTHONPATH` unset.
 The test checks installed documentation and `lipi guide` against the snapshot.
@@ -89,52 +89,64 @@ Commit or publish when the user authorizes it.
 
 Bump the version on the first task in a release that changes behavior. Include the entry in `CHANGELOG.md` in the same commit. The `vX.Y.Z` tag identifies the release commit containing that entry. See [ADR-001](https://github.com/lipisutra/lipi/blob/master/workflow/adr/adr-001-net-naslediya-sovmestimost-s-prezhnimi-versiyami.md).
 
-1. After the first release, include the required upgrade section in each entry. The release test expects the heading `Upgrading your project` and two numbered steps, each on its own line. The first upgrades the program and the second says whether to run `lipi init`. Follow this format:
+After the first release, include the required upgrade section in each entry. The release test expects the heading `Upgrading your project` and two numbered steps, each on its own line. The first upgrades the program and the second says whether to run `lipi init`. Follow this format:
 
-   ```text
-   1. Upgrade Lipi with `pipx upgrade lipi`.
-   2. The rules and templates are unchanged. You can skip `lipi init`.
-   ```
+```text
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates are unchanged. You can skip `lipi init`.
+```
 
-   When rules or templates changed, use the exact line below.
+When rules or templates changed, use the exact line below.
 
-   ```text
-   2. The rules and templates have changed. Run `lipi init`.
-   ```
+```text
+2. The rules and templates have changed. Run `lipi init`.
+```
 
-   To install a specific release, use `pipx install --force git+https://github.com/lipisutra/lipi@vX.Y.Z` with that entry's tag. Put further project-specific steps after the first two.
-2. Run `tests/test_release.py`. The version in `src/lipi/__init__.py`, the top entry in `CHANGELOG.md`, and `.agents/lipi/lipi.lock` must agree.
-3. Create the annotated release tag and push it:
+To install a specific release, use `pipx install --force git+https://github.com/lipisutra/lipi@vX.Y.Z` with that entry's tag. Put further project-specific steps after the first two.
 
-   ```bash
-   git tag -a vX.Y.Z -m "lipi X.Y.Z"
-   git push origin vX.Y.Z
-   ```
+### Check the candidate <a id="candidate"></a>
 
-4. Pushing `vX.Y.Z` starts the release checks in parallel.
-   - Ubuntu 24.04 with current Python runs the full English suite once.
-     Only this run uses the large projects and times six CLI calls. Each must
-     take less than two seconds. This job also checks the installed package,
-     audits the project and tests Russian messages. It runs the full Russian
-     suite without timing if `src/lipi/i18n.py` changed since the previous
-     release or no previous release tag is available.
-   - Ubuntu 24.04 with Python 3.9 imports the installed modules and runs
-     `init`, `check`, `slice` and `map` on one project outside the checkout
-     with `PYTHONPATH` unset.
-   - macOS with current Python checks CLI startup, paths, symlinks, hook
-     permissions, line endings, Git and rollback of a failed move.
-   - Windows with current Python runs seven portability checks on a best-effort
-     basis. Only the two Linux jobs and the macOS job block release.
+A request to release a version covers the following steps, including the
+single timing retry below, unless the user limits the request.
 
-   Quick checks run only on pushes to `master` and pull requests. They cover
-   release metadata, localization in both languages, empty diffs, mixed
-   line-ending and content changes, Windows portability and the project audit.
-   Follow the [verification rules](https://github.com/lipisutra/lipi/blob/master/AGENTS.md#verification-and-reflection)
-   for infrastructure failures and manual runs.
-5. Once the required checks pass, move the major tag to the same commit, push it,
-   and publish the GitHub release. Moving `v1` does not trigger CI.
+1. Date the changelog and run `python3 -m unittest tests.test_release`.
+   The version in `src/lipi/__init__.py`, the changelog and the lock must agree.
+   Follow the [pre-commit checks](https://github.com/lipisutra/lipi/blob/master/AGENTS.md#verification-and-reflection).
+2. Start the commit subject with `release: X.Y.Z`. Include the work item IDs
+   in the message. If no local Mac is available, add `[macos-ci]` to the subject.
+   Push this commit at the tip of `master` and record its SHA.
+3. On a local Mac, run `xargs python3 -m unittest -v < tests/macos.txt` with
+   current Python in a clean copy of that SHA, in parallel with CI.
+   The `[macos-ci]` job uses the same list. A macOS failure blocks the release.
 
-Move the major tag (for example, `v1`) to each release in its series. Projects use that tag for CI installations under ADR-010. Within a major version a new check starts as a warning. ADR-022 allows T5 to start as an error in 1.x because it validates an explicit `role=…` attribute. ADR-023 keeps D6 at `error` in all editions and in `description`. Give projects a chance to check their targets with `v1.6.0` before moving `v1`.
+The [workflow](https://github.com/lipisutra/lipi/blob/master/.github/workflows/test.yml)
+runs only quick Linux checks for pull requests and ordinary pushes to `master`.
+A release push selects these jobs instead.
+
+| Job | Checks | Required |
+| --- | --- | --- |
+| `full` | Ubuntu 24.04, current Python. Full English suite on small fixtures, Russian messages, clean installation, package contents and project audit. Also run the full Russian suite if `src/lipi/i18n.py` changed since the previous release or there is no comparison tag. | Yes |
+| `timing` | Same Ubuntu and Python. Four tests measure six CLI calls on the original workloads. Only this job sets `LIPI_TEST_TIMING=1`. Each call must take strictly less than 2 s. | Yes |
+| `minimum` | Ubuntu 24.04, Python 3.9. Clean installation, imports and `init`, `check`, `slice`, `map` outside the checkout. | Yes |
+| `macos` | GitHub Mac when requested. CLI, file handling, Git and rollback. | Yes, locally or on GitHub |
+| `windows` | CLI startup, encoding, paths and line endings. | Best effort |
+
+If only the time limit failed, inspect all six measurements and the functional
+assertions. Rerun just `timing` once on the same SHA with the same threshold.
+Record both results. Stop on a second miss or any required functional failure.
+After a fix, push a new `release: X.Y.Z` commit and check that SHA.
+
+### Publish <a id="publish"></a>
+
+Verify that all required jobs passed for the candidate SHA, including the
+local macOS result when applicable. A green `quick` job alone is insufficient.
+Create the annotated `vX.Y.Z` tag and move the annotated major tag (`v1` for
+1.x) to that exact SHA. Push both together with `git push --atomic`, using
+an explicit `--force-with-lease` only for the major tag. Verify both remote
+targets, then publish the GitHub release from the existing version tag.
+Tag pushes run no tests. Projects install from the major tag in CI (ADR-010).
+
+Within a major version a new check starts as a warning. ADR-022 allows T5 to start as an error in 1.x because it validates an explicit `role=…` attribute. ADR-023 keeps D6 at `error` in all editions and in `description`.
 
 Raising a warning to an error requires a new major version. The release test compares `CODE_LEVELS` with the `v<major>.0.0` tag. Until that tag exists it skips only the level comparison. It still checks the package version, changelog, and lock. If an existing tag cannot be read, the test fails. List new error levels in the changelog when changing the major version.
 

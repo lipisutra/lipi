@@ -41,6 +41,8 @@ consumers, and tests marked for that contract.
 Linux is the primary platform. Each release must pass the full test suite on
 Ubuntu 24.04 with the latest stable Python, an installation and CLI check on
 Python 3.9, and targeted macOS checks for file handling and Git integration.
+We run the macOS checks on a clean copy of the release commit, locally or
+on GitHub Actions when a local Mac is unavailable.
 Windows support is **best effort**. We run quick checks for CLI startup,
 console encoding, line endings and paths. Windows failures do not block releases.
 

@@ -17,42 +17,33 @@ only when they explicitly accept the result.
 
 ## Verification and reflection <a id="verification-and-reflection"></a>
 
-- For wording changes in documentation or contributor instructions, run `lipi check` and
-  `lipi audit`. If a test checks an edited example, run that test too.
-- For wording changes in managed templates, also run `lipi init` and verify that a
-  subsequent `lipi init --dry-run` proposes no changes.
-- During development, test the changed behavior and the commands that use it. Check
-  changed messages in English and Russian. Run `lipi index` when workflow headers change.
-- When a change promises to preserve existing command output, compare text and JSON with
-  the latest release tag on the same committed example with the new feature unused.
-  A regression test that checks that case against output captured from the tag is sufficient.
-- Create temporary test projects outside the clone. After the check, remove the files
-  you created for the experiment and use `git worktree remove` for any worktree you created.
-- For localization changes, run
+**During development**, run targeted tests for the changed behavior, affected
+commands and edited examples. Check changed messages in English and Russian.
+
+- For localization changes run
   `python3 -m unittest tests.test_interface_language tests.test_init.LocalizedTemplatesTest`.
-  Those tests exercise both languages. Check the affected messages in both languages too.
-- Before tagging, run `lipi check`, `lipi audit` and `python3 -m unittest tests.test_release`.
-  Run the full local suite (`python3 -m unittest discover -s tests`) only on explicit
-  request or to replace a required CI job lost to an infrastructure failure.
-  Use English by default. The release workflow also runs the full suite in
-  Russian if `src/lipi/i18n.py` changed since the last release or no previous
-  release tag is available. Count a successful CI run.
-  Use isolated profiles so tests leave the user's language setting intact.
-  Results still count after changes limited to the release date, work item statuses
-  or results, or the generated workflow index.
-- Quick checks run only on pushes to `master` and pull requests. They cover
-  Git diffs and messages in both languages. Pushing `vX.Y.Z` starts the
-  [release matrix](.agents/README.md#release). Moving `v1` does not trigger CI.
-  Start CI manually only on explicit request.
-  Ubuntu 24.04 runs the full English suite once on current Python. Only that
-  run sets `LIPI_TEST_TIMING=1` for the six CLI budgets. The Python 3.9
-  installation check and targeted macOS tests are also required. Add a focused
-  test to the corresponding job when changing platform- or version-specific code.
-  Windows runs quick portability checks on a best-effort basis and never blocks release.
-- If infrastructure prevents a required job from running, repeat only that job on
-  the same tag, OS and Python series. Record the failure and replacement result.
-  A failing test requires investigation. Wait for all required checks before
-  publishing or moving the major tag.
+- For managed template changes run `lipi init`, then verify that
+  `lipi init --dry-run` proposes no changes.
+- When preserving command output, compare text and JSON with the latest release
+  on the same committed example with the new feature unused. A regression test
+  against output captured from the tag is sufficient.
+- Add platform-specific tests to the corresponding release checks. Use isolated
+  language profiles and temporary projects outside the clone. Clean them up
+  afterwards, using `git worktree remove` for worktrees.
+
+**Before a commit**, run `lipi index` if workflow headers changed, then
+`lipi audit`. It includes the ordinary `lipi check`. Run a separate check
+when testing a specific mode such as `--staged`. Reuse targeted test results
+after edits limited to the release date, work item statuses or results,
+or generated workflow indexes.
+
+**For a release**, follow the [release procedure](.agents/README.md#release).
+Push the candidate before tagging. Verify the required checks on its exact
+commit. Run the full suite locally only on explicit request or to replace a
+required job lost to an infrastructure failure. Keep the same OS and Python
+series for a replacement and record the reason and result. Manual CI runs
+require an explicit request except for the single timing retry described
+in the release procedure. Respect any tighter limits in the user's request.
 
 Occasionally look back at how a task went. If a step wasted time or a check missed a
 problem, tell the user what happened and discuss one concrete improvement before adopting it.

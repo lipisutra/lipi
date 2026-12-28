@@ -171,7 +171,7 @@ CLI без замера времени. Охват A4 на 40 и 41 коммит
 ### З4. Распределить обязанности в CI
 
 В [матрице](../../../.github/workflows/test.yml) явно задать роль задания
-отдельно от имени ОС. [Тег выпуска](../../../.github/workflows/release-tests.yml)
+отдельно от имени ОС. [Тег выпуска](https://github.com/lipisutra/lipi/blob/v1.6.4/.github/workflows/release-tests.yml)
 запускает задания параллельно.
 
 | Среда | Объём на теге vX.Y.Z | Обязательна |

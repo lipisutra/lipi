@@ -4,23 +4,19 @@ on:
   push:
     branches: [master]
   pull_request:
-  workflow_dispatch:
-  # release-tests.yml calls the full matrix for vX.Y.Z tags.
-  workflow_call:
-    inputs:
-      full_suite:
-        type: boolean
-        required: true
 
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
+        # A release is tested before tagging. Request a Mac only if none is available locally.
         role: >-
-          ${{ fromJSON((github.event_name == 'workflow_dispatch' || inputs.full_suite)
-              && '["full", "minimum", "macos", "windows"]'
-              || '["quick", "windows"]') }}
+          ${{ fromJSON(github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: ')
+              && (contains(github.event.head_commit.message, '[macos-ci]')
+                  && '["full", "timing", "minimum", "windows", "macos"]'
+                  || '["full", "timing", "minimum", "windows"]')
+              || '["quick"]') }}
     runs-on: >-
       ${{ matrix.role == 'windows' && 'windows-latest'
           || matrix.role == 'macos' && 'macos-latest'
@@ -44,14 +40,7 @@ jobs:
           tests.test_cli.TestCli.test_init_and_check_in_cwd tests.test_cli.TestWindowsEncoding
       - name: macOS — CLI, пути, ссылки, права хука, Git и откат переноса
         if: matrix.role == 'macos'
-        run: >-
-          python -m unittest -v tests.test_portability
-          tests.test_cli.TestCli.test_init_and_check_in_cwd
-          tests.test_git_selection.GitSelectionTests.test_ignored_symlink_is_never_resolved_or_read
-          tests.test_enforce.InitTest.test_enforce_true_installs_hook
-          tests.test_slice_diff_git.SliceDiffGit.test_paths_spaces_unicode_quotes_and_rename
-          tests.test_slice_diff_git.SliceDiffGit.test_crlf_only_changes_do_not_mask_or_expand_a_real_diff
-          tests.test_move_batch.MoveBatch.test_post_rename_error_and_interrupt_restore_tree_and_exact_index
+        run: xargs python3 -m unittest -v < tests/macos.txt
       - name: Быстрые проверки версии, локализации и диффа Git
         if: matrix.role == 'quick'
         run: >-
@@ -60,11 +49,21 @@ jobs:
           tests.test_cli.TestConfig.test_string_limit tests.test_cli.TestCli.test_update_is_unknown
           tests.test_slice_diff_git.SliceDiffGit.test_empty_diff_encodings_and_truncated_record
           tests.test_slice_diff_git.SliceDiffGit.test_crlf_only_changes_do_not_mask_or_expand_a_real_diff
-      - name: Полный набор на английском и шесть замеров CLI
+      - name: Полный набор на английском
         if: matrix.role == 'full'
         env:
-          LIPI_TEST_TIMING: '1'
+          LIPI_TEST_TIMING: '0'
         run: python -m unittest discover -s tests
+      - name: Шесть замеров CLI на больших проектах
+        if: matrix.role == 'timing'
+        env:
+          LIPI_TEST_TIMING: '1'
+        run: >-
+          python -m unittest -v
+          tests.test_speed.SpeedBudgetCase.test_small_project_is_cheap
+          tests.test_speed.SpeedBudgetCase.test_big_project_fits_budget
+          tests.test_slice.SliceContract.test_local_profile_thousand_code_hundred_docs_three_hundred_work
+          tests.test_repos_performance.RepositoryPerformance.test_thousand_places_three_repositories_with_history_and_untracked_files
       - name: Русский интерфейс
         if: matrix.role == 'quick' || matrix.role == 'full'
         env:
