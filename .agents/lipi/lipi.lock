@@ -1,9 +1,9 @@
 {
   "enforce": false,
   "files": {
-    ".agents/lipi/README.md": "b1a2d4103fc417995cabfb60f70d16bf235005c36082fd721e8b906c67407d15",
+    ".agents/lipi/README.md": "1be9cec12761cd24d794ce1569de613809f3290eed114e8fa89166149f302407",
     ".agents/lipi/documentation.md": "de55a4fe11aee76f3172699e4804ca2f0844e2a12a79df6cd1019f3a26ce82b5",
     ".agents/lipi/workflow.md": "1d02f5bdceaf3064dfc1dfd7e47dfb8b9da1c8720fc34210791cfde6d8223c3c"
   },
-  "lipi": "1.7.0"
+  "lipi": "1.8.0"
 }

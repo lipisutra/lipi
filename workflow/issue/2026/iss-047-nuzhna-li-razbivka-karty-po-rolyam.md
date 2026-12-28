@@ -2,7 +2,9 @@
 
 - Created: 2026-12-28
 - Updated: 2026-12-28
-- Status: in progress
+- Status: closed
+- Closed: 2026-12-28
+- Result: В Lipi 1.8.0 `lipi map --roles` показывает роли по якорям, слоям и репозиториям в тексте и JSON. На обеих задачах пилота карта дала те же 4 и 8 целей.
 - Kind: request
 - Source: external 0d45f5 ISS-057
 

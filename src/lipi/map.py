@@ -21,6 +21,10 @@ from lipi.checker.model import Project, feedback_dir, is_within
 from lipi.checker.report import Report, finding_item, json_output
 from lipi.checker.targets import decision_id, work_targets
 from lipi.slice_index import SliceIndex, document_order
+from lipi.slice_roles import matching_roles
+
+
+ROLE_COLUMNS = ('produces', 'consumes', 'both', 'unassigned', 'unrecognized')
 
 
 def _work_paths(pr):
@@ -53,32 +57,77 @@ def _unmarked_page(pr, node):
             or any(is_within(path, base) for base in directories))
 
 
-# @trace docs/ru/map.md#counts
-def _row(index, target, layers, owner):
+# @trace docs/ru/map.md#roles role=produces
+def _count_roles(by_layer, layer, place, target):
+    """Count one group for this anchor only, even if it marks several anchors."""
+    if layer not in by_layer:
+        by_layer[layer] = dict.fromkeys(('total', *ROLE_COLUMNS), 0)
+    counts = by_layer[layer]
+    valid, invalid = matching_roles(place, (target,))[target]
+    counts['total'] += 1
+    for role in valid:
+        counts[role] += 1
+    if 'produces' in valid and 'consumes' in valid:
+        counts['both'] += 1
+    if invalid:
+        counts['unrecognized'] += 1
+    elif not valid:
+        counts['unassigned'] += 1
+
+
+# @trace docs/ru/map.md#counts,docs/ru/map.md#roles
+def _row(index, target, layers, owner, *, roles, test_repos=None):
     node = owner if target == owner['target'] else index.nodes[target]
     code = dict.fromkeys(layers, 0)
-    tests = 0
+    tests = dict.fromkeys(test_repos or (None,), 0)
+    by_layer = {} if roles and node['kind'] == 'section' else None
     seen = set()
     for place in index.by_target.get(target, []):
-        key = place['path'], place['line']
+        repo = place.get('repo')
+        key = repo, place['path'], place['line']
         if key in seen:
             continue
         seen.add(key)
         if place['test']:
-            tests += 1
-        else:
-            code[place['layer']] += 1
-    row = {'target': target, 'title': node['title'], 'kind': node['kind'],
-           'code': code, 'tests': tests}
+            if repo in tests:
+                tests[repo] += 1
+            continue
+        layer = place['layer'] if repo is None else repo + '::' + place['layer']
+        if layer in code:
+            code[layer] += 1
+            if by_layer is not None:
+                _count_roles(by_layer, layer, place, target)
+
+    row = {}
+    if test_repos is not None:
+        row['repo'] = owner.get('repo')
+        if row['repo'] is not None:
+            target = target.removeprefix(row['repo'] + '::')
+    row.update(target=target, title=node['title'], kind=node['kind'],
+               code=code, tests=sum(tests.values()))
+    if test_repos is not None:
+        row['test_counts'] = [{'repo': name, 'count': count} for name, count in tests.items()]
     if 'status' in owner:
         row['status'] = owner['status']
+    if by_layer is not None:
+        row['role_counts'] = {key: sum(counts[key] for counts in by_layer.values())
+                              for key in ('total', *ROLE_COLUMNS)}
+        row['role_layers'] = {name: by_layer[name] for name in layers if name in by_layer}
     return row
 
 
 # @trace docs/ru/map.md#rows,docs/ru/map.md#counts
-def build_map(pr):
+def build_map(pr, *, roles=False):
     if pr.cfg.get('repos'):
-        return _repo_map(pr)
+        result = _repo_map(pr, roles)
+    else:
+        result = _local_map(pr, roles)
+    if roles:
+        result['role_note'] = tr('map.roles.note')
+    return result
+
+
+def _local_map(pr, roles):
     index = SliceIndex(pr, links=False)
     layers = [layer for layer in index.layer_order if layer != 'tests']
     layers.extend(sorted({place['layer'] for place in index.places
@@ -99,13 +148,13 @@ def build_map(pr):
             targets = [target, *anchors]
         else:
             targets = anchors
-        rows.extend(_row(index, aid, layers, node) for aid in targets)
+        rows.extend(_row(index, aid, layers, node, roles=roles) for aid in targets)
     return {'schema': 1, 'layers': layers, 'rows': rows, 'note': tr('map.zero')}
 
 
 # @trace docs/ru/map.md#repos
-def _repo_map(pr):
-    from lipi.repo_index import RepoIndex, split_id
+def _repo_map(pr, roles):
+    from lipi.repo_index import RepoIndex
     from lipi.repo_output import repository_status
 
     index = RepoIndex(pr, links=False)
@@ -157,62 +206,17 @@ def _repo_map(pr):
             targets = group_targets
         else:
             targets = anchors
-        for aid in targets:
-            item = node if aid == target else index.nodes[aid]
-            code = dict.fromkeys(layers, 0)
-            tests = dict.fromkeys(test_repos, 0)
-            seen = set()
-            for place in index.by_target.get(aid, []):
-                place_repo = place.get('repo')
-                identity = place_repo, place['path'], place['line']
-                if identity in seen:
-                    continue
-                seen.add(identity)
-                if place['test']:
-                    if place_repo in tests:
-                        tests[place_repo] += 1
-                else:
-                    layer = (place['layer'] if place_repo is None
-                             else place_repo + '::' + place['layer'])
-                    if layer in code:
-                        code[layer] += 1
-            row = {'repo': repo, 'target': split_id(aid)[1], 'title': item['title'],
-                   'kind': item['kind'], 'code': code, 'tests': sum(tests.values()),
-                   'test_counts': [{'repo': name, 'count': count} for name, count in tests.items()]}
-            if 'status' in node:
-                row['status'] = node['status']
-            rows.append(row)
+        rows.extend(_row(index, aid, layers, node, roles=roles, test_repos=test_repos)
+                    for aid in targets)
     return {'schema': 1, 'layers': layers, 'rows': rows, 'note': tr('map.zero'),
             **repository_status(pr)}
 
 
-# @trace docs/ru/map.md#output
-def render_text(response):
-    if 'checks' in response and 'repos' in response['checks']:
-        return _render_repo_text(response)
-    layers = response['layers']
-    table = [[tr('map.column.target'), tr('map.column.title'), tr('map.column.status'),
-              *layers, tr('map.column.tests')]]
-    for row in response['rows']:
-        title = row['title']
-        if row['kind'] != 'section' and not (sum(row['code'].values()) + row['tests']):
-            title += tr('map.unmarked')
-        table.append([row['target'], title, row.get('status', ''),
-                      *(str(row['code'][layer]) for layer in layers), str(row['tests'])])
-    table = [[' '.join(cell.split()).replace('|', '\\|') for cell in row] for row in table]
-    widths = [max(len(row[column]) for row in table) for column in range(len(table[0]))]
-    lines = [' | '.join(cell.ljust(width) for cell, width in zip(row, widths)).rstrip()
-             for row in table]
-    lines.insert(1, '-+-'.join('-' * width for width in widths))
-    if not response['rows']:
-        lines.append(tr('map.empty'))
-    return '\n'.join([*lines, '', response['note']])
-
-
 # @trace docs/ru/map.md#repos
-def _render_repo_text(response):
-    from lipi.repo_output import render_repository_status
-
+def _columns(response):
+    if 'checks' not in response:
+        return [(name, 'code', name) for name in response['layers']] + [
+            (tr('map.column.tests'), 'tests', None)]
     columns = []
     test_repos = {item['repo'] for row in response['rows'] for item in row['test_counts']}
     if not response['rows']:
@@ -228,17 +232,58 @@ def _render_repo_text(response):
         if repo in test_repos:
             label = tr('map.column.tests')
             columns.append((repo + '::' + label if repo is not None else label, 'tests', repo))
+    return columns
+
+
+def _target_cells(row):
+    repo = row.get('repo')
+    target = row['target'] if repo is None else repo + '::' + row['target']
+    title = row['title']
+    if row['kind'] != 'section' and not (sum(row['code'].values()) + row['tests']):
+        title += tr('map.unmarked')
+    return [target, title, row.get('status', '')]
+
+
+# @trace docs/ru/map.md#output
+def _counts_table(response):
+    columns = _columns(response)
     table = [[tr('map.column.target'), tr('map.column.title'), tr('map.column.status'),
               *(column[0] for column in columns)]]
     for row in response['rows']:
-        title = row['title']
-        if row['kind'] != 'section' and not (sum(row['code'].values()) + row['tests']):
-            title += tr('map.unmarked')
-        target = row['target'] if row['repo'] is None else row['repo'] + '::' + row['target']
-        counts = {item['repo']: item['count'] for item in row['test_counts']}
-        values = [row['code'][key] if kind == 'code' else counts.get(key, 0)
+        tests = ({item['repo']: item['count'] for item in row['test_counts']}
+                 if 'test_counts' in row else {None: row['tests']})
+        values = [row['code'][key] if kind == 'code' else tests.get(key, 0)
                   for _, kind, key in columns]
-        table.append([target, title, row.get('status', ''), *(str(value) for value in values)])
+        table.append([*_target_cells(row), *map(str, values)])
+    return table
+
+
+# @trace docs/ru/map.md#roles role=consumes
+def _roles_table(response):
+    def cells(counts):
+        return [str(counts[key]) if counts is not None else '—' for key in ROLE_COLUMNS]
+
+    tests_label = tr('map.column.tests')
+    table = [[tr('map.column.target'), tr('map.column.title_layer'), tr('map.column.status'),
+              tr('map.column.code'), 'produces', 'consumes', tr('map.column.both'),
+              tr('map.column.unassigned'), tr('map.column.unrecognized'), tests_label]]
+    for row in response['rows']:
+        table.append([*_target_cells(row), str(sum(row['code'].values())),
+                      *cells(row.get('role_counts')), str(row['tests'])])
+        for name, total in row['code'].items():
+            if total:
+                counts = row.get('role_layers', {}).get(name)
+                table.append(['', name, '', str(total), *cells(counts), ''])
+        for item in row.get('test_counts', ()):
+            if item['count']:
+                prefix = item['repo'] + '::' if item['repo'] is not None else ''
+                table.append(['', prefix + tests_label, '', '', *cells(None), str(item['count'])])
+    return table
+
+
+# @trace docs/ru/map.md#output,docs/ru/map.md#repos
+def render_text(response):
+    table = _roles_table(response) if 'role_note' in response else _counts_table(response)
     table = [[' '.join(cell.split()).replace('|', '\\|') for cell in row] for row in table]
     widths = [max(len(row[column]) for row in table) for column in range(len(table[0]))]
     lines = [' | '.join(cell.ljust(width) for cell, width in zip(row, widths)).rstrip()
@@ -246,10 +291,15 @@ def _render_repo_text(response):
     lines.insert(1, '-+-'.join('-' * width for width in widths))
     if not response['rows']:
         lines.append(tr('map.empty'))
-    lines.extend(['', response['note'], *render_repository_status(response)])
-    lines.extend(note['text'] for note in response['notes'])
-    lines.extend('[%s T4] %s' % (tr('map.signal.' + signal['level']), signal['message'])
-                 for signal in response['signals'])
+    lines.extend(['', response['note']])
+    if 'role_note' in response:
+        lines.append(response['role_note'])
+    if 'checks' in response:
+        from lipi.repo_output import render_repository_status
+        lines.extend(render_repository_status(response))
+        lines.extend(note['text'] for note in response['notes'])
+        lines.extend('[%s T4] %s' % (tr('map.signal.' + signal['level']), signal['message'])
+                     for signal in response['signals'])
     return '\n'.join(lines)
 
 
@@ -257,6 +307,7 @@ def _render_repo_text(response):
 def parser():
     ap = ArgumentParser(prog='lipi map', description=tr('map.help.description'),
                         epilog=tr('map.help.epilog'))
+    ap.add_argument('--roles', action='store_true', help=tr('map.help.roles'))
     ap.add_argument('--format', choices=('text', 'json'), default='text', help=tr('output.help.format'))
     return ap
 
@@ -287,7 +338,7 @@ def main(argv=None):
         _config_errors(errors, args.format)
         return 2
     try:
-        response = build_map(Project(root, cfg))
+        response = build_map(Project(root, cfg), roles=args.roles)
     except ValueError as error:
         _config_errors([(CONFIG_NAME, str(error))], args.format)
         return 2

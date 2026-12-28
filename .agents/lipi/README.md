@@ -52,7 +52,9 @@ rules in [Workflow documents](workflow.md).
 - Commit and publish only at the user's explicit request.
 
 If you are still scoping the task, `lipi map` shows traces by code layer and
-test. Zero means that lipi found no links. When `repos` is configured,
+test. Use `lipi map --roles` to compare producers and consumers across anchors.
+Zero means no matching markers were found. Check the code before ruling out
+a dependency or inferring duplication. When `repos` is configured,
 slices and maps show permitted links to connected repositories. Account
 for their read scopes, HEAD, dirty trees, and unread sources even if T4 is off.
 

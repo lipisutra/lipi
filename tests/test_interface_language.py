@@ -87,7 +87,7 @@ class InterfaceLanguage(unittest.TestCase):
             self.assertEqual(run("new", "iss", "Новый вопрос", "question")[0], 0)
             def capture():
                 outputs = {}
-                for args in (("check", "--structure"), ("audit",), ("map",),
+                for args in (("check", "--structure"), ("audit",), ("map",), ("map", "--roles"),
                              ("slice", "ISS-001"), ("slice", "нет.md"),
                              ("review", "docs/README.md#absent", "--at", "missing.py")):
                     status, text = run(*args, "--format=json")

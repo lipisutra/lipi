@@ -40,8 +40,8 @@ class MapContract(unittest.TestCase):
                    "\n" + "\n".join('## %s <a id="%s"></a>\n' % (a, a)
                                       for a in anchors))
 
-    def run_map(self):
-        code, out = support.cli(self.root, "map", "--format", "json")
+    def run_map(self, *args):
+        code, out = support.cli(self.root, "map", "--format", "json", *args)
         self.assertEqual(code, 0, out)
         return json.loads(out)
 
@@ -268,9 +268,12 @@ class MapContract(unittest.TestCase):
                                  for args in calls), calls)
 
     def test_help_and_invalid_arguments(self):
-        code, out = support.cli(self.root, "help", "map")
-        self.assertEqual(code, 0, out)
-        self.assertIn("--format", out)
+        for args in (("help", "map"), ("map", "--help")):
+            with self.subTest(args=args):
+                code, out = support.cli(self.root, *args)
+                self.assertEqual(code, 0, out)
+                self.assertIn("--format", out)
+                self.assertIn("--roles", out)
         for args in (("target",), ("--format", "github"), ("--full",),
                      ("--layer", "src"), ("--depth", "2")):
             with self.subTest(args=args):
@@ -305,6 +308,123 @@ class MapContract(unittest.TestCase):
         after = {p.relative_to(self.root): p.read_bytes()
                  for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(after, before)
+
+    # @trace docs/ru/map.md#roles
+    def test_roles_count_groups_for_each_anchor_and_nonempty_layer(self):
+        page = "docs/report.md"
+        row, summary, tested, unused = (page + "#" + name
+                                        for name in ("row", "summary", "tested", "unused"))
+        plain = "docs/guide.md"
+        work = "workflow/issue/2026/iss-001-report.md"
+        scope = work + "#scope"
+        self.page(page, "row", "summary", "tested", "unused")
+        self.page(plain)
+        self.work(work, "open", "", "scope")
+        self.config(layers={"src/*": "export", "view/*": "display", "other/*": "unused"},
+                    codes={"T5": "off"}, entry=["def rebuild"], slice_budget=2)
+        self.write("src/report.py", "\n".join([
+            f"# {support.TAG} {row} role=consumes",
+            f"# {support.TAG} {row},{summary} role=produces",
+            f"# {support.TAG} {row} role=produces",
+            "def rebuild(): return 1",
+            "",
+            f"# {support.TAG} {row} role=produces,produce",
+            f"# {support.TAG} {summary}",
+            "def export(): return 2",
+            "",
+        ]))
+        self.write("view/report.py", "\n".join([
+            f"# {support.TAG} {row} role=reads",
+            f"# {support.TAG} {summary} role=consumes",
+            "def display(): return 1",
+            "",
+            f"# {support.TAG} {row}",
+            f"# {support.TAG} {scope} role=produces",
+            f"# {support.TAG} ISS-001",
+            "def manual(): return 2",
+            "",
+        ]))
+        self.mark("tests/test_report.py", row + "," + tested)
+
+        baseline = self.run_map()
+        self.assertEqual(set(baseline), {"schema", "layers", "rows", "note"})
+        self.assertEqual(baseline["layers"], ["export", "display", "unused"])
+        self.assertEqual(self.rows(baseline)[row]["code"],
+                         {"export": 2, "display": 2, "unused": 0})
+        self.assertEqual(self.rows(baseline)[row]["tests"], 1)
+        code, output = support.cli(self.root, "map")
+        self.assertEqual(code, 0, output)
+        text_row, = [line for line in output.splitlines() if line.startswith(row)]
+        self.assertEqual([cell.strip() for cell in text_row.split("|")],
+                         [row, "row", "", "2", "2", "0", "1"])
+
+        result = self.run_map("--roles")
+        self.assertEqual(result["schema"], 1)
+        self.assertIsInstance(result["role_note"], str)
+        self.assertTrue(result["role_note"].strip())
+        ordinary = {key: value for key, value in result.items() if key != "role_note"}
+        ordinary["rows"] = [
+            {key: value for key, value in item.items() if key not in ("role_counts", "role_layers")}
+            for item in result["rows"]
+        ]
+        self.assertEqual(ordinary, baseline)
+        rows = self.rows(result)
+
+        def counts(total, *, produces=0, consumes=0, both=0, unassigned=0, unrecognized=0):
+            return {"total": total, "produces": produces, "consumes": consumes, "both": both,
+                    "unassigned": unassigned, "unrecognized": unrecognized}
+
+        expected = {
+            row: (counts(4, produces=2, consumes=1, both=1, unassigned=1, unrecognized=2), {
+                "export": counts(2, produces=2, consumes=1, both=1, unrecognized=1),
+                "display": counts(2, unassigned=1, unrecognized=1),
+            }),
+            summary: (counts(3, produces=1, consumes=1, unassigned=1), {
+                "export": counts(2, produces=1, unassigned=1),
+                "display": counts(1, consumes=1),
+            }),
+            tested: (counts(0), {}),
+            unused: (counts(0), {}),
+            scope: (counts(1, produces=1), {"display": counts(1, produces=1)}),
+        }
+        for target, (totals, layers) in expected.items():
+            with self.subTest(target=target):
+                self.assertEqual(rows[target]["role_counts"], totals)
+                self.assertEqual(rows[target]["role_layers"], layers)
+                for group in (rows[target]["role_counts"], *rows[target]["role_layers"].values()):
+                    self.assertTrue(all(type(count) is int for count in group.values()), group)
+        for target in (plain, "ISS-001"):
+            self.assertNotIn("role_counts", rows[target])
+            self.assertNotIn("role_layers", rows[target])
+
+        code, output = support.cli(self.root, "map", "--roles")
+        self.assertEqual(code, 0, output)
+        lines = output.splitlines()
+        start = next(index for index, line in enumerate(lines) if line.startswith(row))
+        self.assertEqual([[cell.strip() for cell in line.split("|")]
+                          for line in lines[start:start + 3]], [
+            [row, "row", "", "4", "2", "1", "1", "1", "2", "1"],
+            ["", "export", "", "2", "2", "1", "1", "0", "1", ""],
+            ["", "display", "", "2", "0", "0", "0", "1", "1", ""],
+        ])
+
+        self.config(slice_budget=60)
+        for target in (row, summary):
+            sliced = support.slice_response(self.root, target)
+            totals = rows[target]["role_counts"]
+            self.assertEqual(sliced["summary"]["code"], totals["total"])
+            self.assertEqual(sliced["summary"]["roles"], {
+                key: totals[key] for key in ("unassigned", "unrecognized")
+            })
+            places = [place for block in sliced["blocks"] if block["kind"] in ("entry", "code")
+                      for place in block["items"]]
+            self.assertEqual(len(places), totals["total"])
+            roles = [set(entry["roles"]) for place in places
+                     for entry in place.get("target_roles", ()) if entry["target"] == target]
+            for key in ("produces", "consumes"):
+                self.assertEqual(sum(key in assigned for assigned in roles), totals[key])
+            self.assertEqual(sum({"produces", "consumes"} <= assigned for assigned in roles),
+                             totals["both"])
 
     # @trace docs/ru/map.md#counts,docs/ru/codes.md#a4
     def test_role_group_is_one_place_in_map_slice_and_staleness_checks(self):

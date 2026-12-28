@@ -105,7 +105,7 @@ anchors in decisions. [T5](codes.md#t5) reports empty or unknown role
 values (including `role=consumes,reads`) and roles on test markers or work
 item IDs such as `PLN-003` and `ADR-007`. `codes.T5` defaults to `error`
 and also accepts `warning` or `off`. A resolvable target remains linked
-in a slice at every T5 level.
+in a slice at every T5 level. Use the [role map](map.md#roles) to compare anchors.
 
 External trace markers and `covers` use a connection prefix, such as
 `core::docs/api.md#request` or `core::ADR-018`. The project declares

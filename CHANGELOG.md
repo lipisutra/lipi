@@ -1,5 +1,19 @@
 # lipi releases
 
+## 1.8.0 — 2026-12-28
+
+- Use `lipi map --roles` to compare producers and consumers across anchors,
+  layers and connected repositories. The map counts each code location once
+  in the total and shows locations with both roles, no role or an invalid role.
+  Tests stay separate. Counts describe the markers found in readable sources.
+- With `--roles --format json`, anchor rows include `role_counts` and
+  `role_layers`. Without `--roles`, the output is unchanged.
+
+### Upgrading your project for 1.8.0
+
+1. Upgrade Lipi with `pipx upgrade lipi`.
+2. The rules and templates have changed. Run `lipi init`.
+
 ## 1.7.0 — 2026-12-28
 
 - Use `lipi worktree connect PATH` to share document numbers across local

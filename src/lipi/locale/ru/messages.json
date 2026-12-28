@@ -1424,8 +1424,8 @@
     "text": "lipi ci: поддерживается только github"
   },
   "cli.help": {
-    "source_sha256": "2a9771319307219be74695c768fb8347aefc8632452a6ee9a6baf8fbcd42c842",
-    "text": "lipi — команда для работы с правилами lipi из папки проекта.\n\n    lipi guide                инструкция по развёртыванию в новом и в существующем\n                              проекте; исполнителю и ИИ-агенту читать перед init\n    lipi init [папка] [--type app] [--docs …] [--workflow …]\n              [--enforce] [--ci github] [--dry-run]\n                              применить установленную версию lipi к проекту:\n                              впервые — создать недостающий каркас, повторно —\n                              заменить файлы lipi и привести свой хук к enforce;\n                              настройки и заготовки существующего проекта\n                              сохраняются; --dry-run показывает без записи\n    lipi ci github [папка]    добавить в развёрнутый проект задание CI GitHub\n                              Actions: .github/workflows/lipi.yml — файл lipi,\n                              дальше его заменяет lipi init\n    lipi migrate [папка] [--apply]\n                              перенести рабочие материалы существующего проекта на\n                              правила lipi; без --apply печатает план и ничего не меняет\n    lipi mv старый новый [--apply]\n    lipi mv --from файл [--apply]\n                              перенести страницу, каталог или список файлов;\n                              без --apply — общий план без записи\n    lipi check                быстрые проверки; ненулевой код возврата, если есть ошибки\n         --staged             + предупредить, если код под меткой изменён, а описание нет\n                              (по проиндексированным изменениям; так зовёт pre-commit)\n         --diff A...B         то же по диапазону git (для CI)\n         --strict             считать предупреждения ошибками\n         --no-baseline        показать все ошибки, не учитывая базовую линию\n    lipi baseline [--prune]   записать текущие ошибки в .agents/lipi/baseline.json;\n                              --prune убирает исправленное и не добавляет нового\n    lipi audit                check + то, что требует суждения: залежавшиеся планы,\n                              очередь приёмки, старые замечания, длинные документы\n         --reviews-since REV  новые отметки просмотра по авторам относительно ревизии Git\n    lipi slice цель           срез под задачу; --diff база / --staged — по изменениям\n                              --format json, --full, --depth 2|3, --layer, --only\n    lipi review цель --at путь[:строка]\n                              просмотр пары A4; --confirm TOKEN --by автор --reason текст\n    lipi review --prune      план уборки устаревших отметок; --confirm TOKEN — применить\n    lipi map [--format json]  карта разметки: цели × слои × тесты; только читает\n    lipi doctor [папка]       диагностика развёртывания: версии Python и lipi,\n                              lock-файл, pre-commit, указатель, базовая\n                              линия; ничего не меняет\n    lipi index                пересобрать указатель рабочих материалов\n    lipi new тип \"Название\" [вид] [lipi]\n                              новый рабочий документ: pln, iss, dsc, adr, aud\n    lipi worktree             общая нумерация документов в рабочих копиях Git\n    lipi collect папка [...]  забрать из проектов замечания к самому lipi\n                              (из клона lipi или установки --editable)\n    lipi lang [язык]          показать или выбрать язык интерфейса\n    lipi selftest             проверка самого lipi\n    lipi version [--path]     версия; с --path — и путь к чекеру пакета\n    lipi help                 эта справка; то же выводит lipi без аргументов\n\ncheck, audit, index, baseline и new запускают чекер пакета lipi."
+    "source_sha256": "e1ba4916a485324799fd309ecb61989b9e66e40ec3bdc0eb481c9655be4eab5c",
+    "text": "lipi — команда для работы с правилами lipi из папки проекта.\n\n    lipi guide                инструкция по развёртыванию в новом и в существующем\n                              проекте; исполнителю и ИИ-агенту читать перед init\n    lipi init [папка] [--type app] [--docs …] [--workflow …]\n              [--enforce] [--ci github] [--dry-run]\n                              применить установленную версию lipi к проекту:\n                              впервые — создать недостающий каркас, повторно —\n                              заменить файлы lipi и привести свой хук к enforce;\n                              настройки и заготовки существующего проекта\n                              сохраняются; --dry-run показывает без записи\n    lipi ci github [папка]    добавить в развёрнутый проект задание CI GitHub\n                              Actions: .github/workflows/lipi.yml — файл lipi,\n                              дальше его заменяет lipi init\n    lipi migrate [папка] [--apply]\n                              перенести рабочие материалы существующего проекта на\n                              правила lipi; без --apply печатает план и ничего не меняет\n    lipi mv старый новый [--apply]\n    lipi mv --from файл [--apply]\n                              перенести страницу, каталог или список файлов;\n                              без --apply — общий план без записи\n    lipi check                быстрые проверки; ненулевой код возврата, если есть ошибки\n         --staged             + предупредить, если код под меткой изменён, а описание нет\n                              (по проиндексированным изменениям; так зовёт pre-commit)\n         --diff A...B         то же по диапазону git (для CI)\n         --strict             считать предупреждения ошибками\n         --no-baseline        показать все ошибки, не учитывая базовую линию\n    lipi baseline [--prune]   записать текущие ошибки в .agents/lipi/baseline.json;\n                              --prune убирает исправленное и не добавляет нового\n    lipi audit                check + то, что требует суждения: залежавшиеся планы,\n                              очередь приёмки, старые замечания, длинные документы\n         --reviews-since REV  новые отметки просмотра по авторам относительно ревизии Git\n    lipi slice цель           срез под задачу; --diff база / --staged — по изменениям\n                              --format json, --full, --depth 2|3, --layer, --only\n    lipi review цель --at путь[:строка]\n                              просмотр пары A4; --confirm TOKEN --by автор --reason текст\n    lipi review --prune      план уборки устаревших отметок; --confirm TOKEN — применить\n    lipi map [--format json]  карта разметки по целям, слоям и тестам\n         --roles              сравнить производителей и потребителей по якорям и слоям\n    lipi doctor [папка]       диагностика развёртывания: версии Python и lipi,\n                              lock-файл, pre-commit, указатель, базовая\n                              линия; ничего не меняет\n    lipi index                пересобрать указатель рабочих материалов\n    lipi new тип \"Название\" [вид] [lipi]\n                              новый рабочий документ: pln, iss, dsc, adr, aud\n    lipi worktree             общая нумерация документов в рабочих копиях Git\n    lipi collect папка [...]  забрать из проектов замечания к самому lipi\n                              (из клона lipi или установки --editable)\n    lipi lang [язык]          показать или выбрать язык интерфейса\n    lipi selftest             проверка самого lipi\n    lipi version [--path]     версия; с --path — и путь к чекеру пакета\n    lipi help                 эта справка; то же выводит lipi без аргументов\n\ncheck, audit, index, baseline и new запускают чекер пакета lipi."
   },
   "cli.no_tests": {
     "source_sha256": "d000a398d95f16f090f73d9f37194452c5f125992d528a20b8435d06af85fd6f",
@@ -2123,6 +2123,14 @@
     "source_sha256": "53cccbb19f762d7661101d6e8eb7ee1341f3123a9128eba903ed9bea855a40e6",
     "text": "не доказан перенос базовой линии для %s: %s"
   },
+  "map.column.both": {
+    "source_sha256": "b6c1d862f9f75ec31eb9829b6a5968eb291dc8785e7fb59d4bc6ef00f292d3f7",
+    "text": "Обе"
+  },
+  "map.column.code": {
+    "source_sha256": "340f463033e0fd5ddeabb922df4d4f1b5747494d0f5ed9894f13b6e13ca831f5",
+    "text": "Код"
+  },
   "map.column.status": {
     "source_sha256": "920e413c7d411b61ef3e8c63b1cb6ad058d5f95f8b481dbafe60248387d8c355",
     "text": "Статус"
@@ -2139,6 +2147,18 @@
     "source_sha256": "7e8cd2056da73a7fefb6cd91f4e5d199d08d9058c517b9a2476b1b520324d674",
     "text": "Название"
   },
+  "map.column.title_layer": {
+    "source_sha256": "4248ca4c927ef753fb2fe0db54d552f97d5b22e73f4d307d0681df6f3d0da78b",
+    "text": "Название / слой"
+  },
+  "map.column.unassigned": {
+    "source_sha256": "784a72084c4e32463c295364c285d22febbaba135b01c17b0631d69b1a7694da",
+    "text": "Без роли"
+  },
+  "map.column.unrecognized": {
+    "source_sha256": "96c34a0719eb565c268a1626c44313a20de4f83927890933bd9b480849adb76c",
+    "text": "Неверная"
+  },
   "map.empty": {
     "source_sha256": "1df97beb695e4e8c0a79c42fe5ec550d73514deb39a2270b236a70c94ee6f8c2",
     "text": "подходящих целей нет"
@@ -2150,6 +2170,14 @@
   "map.help.epilog": {
     "source_sha256": "a9dc4adfb85dbe0f5eafaf76087d7c6a399984236dafd843e940f63f6a1e94aa",
     "text": "Форма ответа и подсчёт мест — docs/ru/map.md."
+  },
+  "map.help.roles": {
+    "source_sha256": "79847e3e0453160e6b7a660fa1c891a7f5cedd0737aa2a1643071a5af227de86",
+    "text": "сравнить produces и consumes по якорям, слоям и репозиториям"
+  },
+  "map.roles.note": {
+    "source_sha256": "215918ea181ae51941bfdebad7cb150be41ea5f4ac3c978e6f1fb1d6d6c53494",
+    "text": "Каждое место учтено один раз на якорь. Место с обеими ролями входит в оба столбца. Несколько меток produces не доказывают дублирование."
   },
   "map.signal.error": {
     "source_sha256": "ca00fccfb408989eddc401062c4d1219a6aceb6b9b55412357f1790862e8f178",

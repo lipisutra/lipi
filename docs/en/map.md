@@ -4,11 +4,14 @@
 
 ```bash
 lipi map
+lipi map --roles
 lipi map --format json
 lipi help map
 ```
 
 ## Which rows appear <a id="rows"></a>
+
+[`--roles`](#roles) preserves the targets and their order, including targets without any explicit roles.
 
 The map includes documentation in all language editions, decisions, the root README, `AGENTS.md`, and the project's own files in `.agents/`. Unmarked pages in these categories show which knowledge has yet to be linked to code. Plans, issues, discussions, audits, and other Markdown files appear only when a marker targets the document or one of its anchors. Work items and decisions show the status from their headers, including on anchor rows. An unmarked workflow index or master plan does not appear. [Connection rules](#repos) govern external rows.
 
@@ -22,7 +25,7 @@ Decision groups are ordered by ID, other pages by path. Within a group the ID ro
 
 ## Counting locations <a id="counts"></a>
 
-A location is a group of adjacent marker-only lines before a declaration, or one code line with an inline marker. Its identity includes repository, path, and line. Repeating a target in a group counts once for that target, even when the location both consumes and produces the same format. Adjacent code lines with inline markers count separately. A group with several targets contributes once to each. Summing rows can therefore count a single location more than once.
+A location is a group of adjacent marker-only lines before a declaration, or one code line with an inline marker. Its identity includes repository, path, and line. Repeated markers for the same target in a group count once and combine their roles for that target. Adjacent code lines with inline markers count separately. A group with several targets contributes once to each. Summing rows can therefore count a single location more than once.
 
 Configure layers and tests with [`layers` and `tests`](settings.md#layers). Configured code layers appear in configuration order even when their counts are zero. Additional layers appear alphabetically. The default layer is the top-level directory, or `.` for a file at the root. Test locations count exclusively in the tests column; a layer named `tests` also identifies tests.
 
@@ -30,9 +33,9 @@ Only resolved markers count. The command requires no checker run, audit, project
 
 ## Text and JSON <a id="output"></a>
 
-Text headings and labels follow the interface language. In JSON, lipi writes `note` and `notes[].text` in English and keeps titles as written in the project.
+Text headings and labels follow the interface language. The role names `produces` and `consumes` match the markers in code. In JSON, lipi writes `note`, `role_note`, and `notes[].text` in English and keeps titles as written in the project.
 
-Text and JSON contain the same rows and counts. The slice output budget does not apply. Text shows target, title, status, code layers, and tests with all zeros visible. An unmarked page or ID row may have marked anchors below it. A zero page or ID row is marked `no trace markers`, and an empty map says `no matching targets`. The output explains the meaning of zero even when there are no eligible targets. [Connected repositories](#repos) add source columns and scope information. Unread data is excluded from counts.
+Text and JSON contain the same targets and counts. The slice output budget does not apply. The default table shows every code layer and test column, including zeros. [`--roles`](#roles) lists nonempty layers below each target. An unmarked page or ID row may have marked anchors below it. A zero page or ID row is marked `no trace markers`, and an empty map says `no matching targets`. The output explains the meaning of zero even when there are no eligible targets. [Connected repositories](#repos) add source columns and scope information. Unread data is excluded from counts.
 
 | Field | Value |
 | --- | --- |
@@ -53,16 +56,67 @@ A row has `target`, `title`, `kind` (`page`, `section`, `decision`, or `work`), 
 }
 ```
 
+## Roles by anchor <a id="roles"></a>
+
+Use `lipi map --roles` to compare [trace roles](rules.md#trace-roles) across
+anchors, or add `--format json`. Without `--roles`, the map is unchanged.
+
+The counts use only markers for the matching anchor. They count unique code
+locations, including entry points, across readable sources. Role matching follows
+the [slice filter](slice-output.md#roles) and counts are computed before any
+slice output limit. Tests stay in the ordinary map's test counts.
+
+| Counter | Locations |
+| --- | --- |
+| `total` | All linked code locations |
+| `produces`, `consumes` | Locations with the respective recognized role |
+| `both` | Locations with both recognized roles |
+| `unassigned` | Locations with no role specified for the anchor |
+| `unrecognized` | Locations with an empty or invalid role value |
+
+A location with both roles counts in `produces`, `consumes`, and `both`,
+and once in `total`. A location with a valid role and an invalid value counts
+under its valid role and in `unrecognized`.
+
+The text table shows the target, title, status, six counters, and tests.
+Each anchor's total row is followed by one row per nonempty code layer, in map
+order. Layer labels include the connection name, for example `client::api`.
+Page and work item ID rows show dashes where roles do not apply. With
+connections, the table also lists each source with tests for the target.
+
+In JSON, only explicit anchor rows get `role_counts` and `role_layers`,
+including rows with zero counts. `role_counts` contains the six integer
+counters above. `role_layers` maps nonempty layers to the same counters,
+using the same keys as `code`, including `<repo>::<layer>` for connections.
+The top-level `role_note` explains how to read the counts.
+
+These added fields describe an anchor with one code location carrying both roles.
+
+```json
+{
+ "role_counts": {"total": 1, "produces": 1, "consumes": 1, "both": 1, "unassigned": 0, "unrecognized": 0},
+ "role_layers": {
+  "api": {"total": 1, "produces": 1, "consumes": 1, "both": 1, "unassigned": 0, "unrecognized": 0}
+ }
+}
+```
+
+Check the [source scope and completeness](#repos) before comparing counts.
+A zero means no locations of that category were found in the sources read.
+Use a slice and inspect the code to verify implementation.
+
 ## Exit codes <a id="exit"></a>
 
 - **0**: a map was produced. This includes empty maps and incomplete maps even if T4 has severity `error`.
 - **2**: invalid arguments or settings. Invalid settings raise C1. With `--format json` the output uses the checker's findings format.
 
+An invalid role contributes to `unrecognized` with `--roles` and leaves the map’s exit code unchanged. `lipi check` applies the [T5](codes.md#t5) severity.
 The map does not search for an individual target and has no exit code 1.
 
 ## Connected repositories <a id="repos"></a>
 
 A nonempty `repos` adds sources. Without connections the ordinary schema and behavior apply.
+To find external consumers of a local anchor, read `consumes` in the `<name>::<layer>` entries of `role_layers`. The row’s `repo` identifies the owner of the target. The layer name identifies the source of the marker.
 
 ### Rows and scope
 
@@ -91,7 +145,7 @@ The schema stays at 1. The existing `note` and counters keep their meaning. A no
 
 `rows[].tests` equals the sum of `test_counts[].count`. Tests do not add entries to `code`. In `test_counts`, the local source comes first, followed by available connections with `tests` access.
 
-Text output groups local layers and tests first, then each connection's layers and, if permitted, its tests column. The columns also appear when there are no rows. Text prefixes an external target with `<name>::`. Zeros appear only for readable sources. An unavailable source contributes no columns or `test_counts` entries. If reading fails partway through a source, its rows and locations are discarded and counts recomputed. Local data stays intact. Results are independent of file read order.
+The default table groups local layers and tests first, then each connection's layers and, if permitted, its tests column. The columns also appear when there are no rows. Text prefixes an external target with `<name>::`. Zeros appear only for readable sources. An unavailable source contributes no columns or `test_counts` entries. If reading fails partway through a source, its rows and locations are discarded and counts recomputed. Local data stays intact. Results are independent of file read order.
 
 In the following complete response, a local concept has one location in the `api` layer and one local test. The `client` connection permits `["code", "tests"]` and contributes two `ui` locations and two tests:
 

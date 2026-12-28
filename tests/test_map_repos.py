@@ -139,6 +139,103 @@ class MapRepositories(unittest.TestCase):
         self.assertEqual(rows[None, 'docs/guide.md#zero']['code'], {'src': 0, 'engine::src': 0})
         self.assertFalse(any(row['repo'] for row in result['rows']))
 
+    def roles_result(self):
+        code, output = support.cli(self.root, 'map', '--roles', '--format', 'json')
+        self.assertEqual(code, 0, output)
+        return json.loads(output)
+
+    @staticmethod
+    def role_counts(*, total=0, produces=0, consumes=0, both=0, unassigned=0, unrecognized=0):
+        return {'total': total, 'produces': produces, 'consumes': consumes, 'both': both,
+                'unassigned': unassigned, 'unrecognized': unrecognized}
+
+    def assert_roles(self, row, counts, layers):
+        self.assertEqual(row['role_counts'], counts)
+        self.assertEqual(row['role_layers'], layers)
+        for actual in (row['role_counts'], *row['role_layers'].values()):
+            self.assertEqual({type(value) for value in actual.values()}, {int})
+
+    # @trace docs/ru/map.md#roles,docs/ru/map.md#repos
+    def test_roles_keep_reverse_places_and_external_targets_distinct(self):
+        adapter = self.make_root('adapter', repos={
+            'client-api': {'path': '../client', 'read': ['docs']}})
+        self.connect(adapter={'path': '../adapter', 'read': ['code']})
+        support.set_config(self.engine, layers={'src/*': 'src', 'unused/*': 'empty'})
+        self.page(self.root, 'docs/guide.md', 'one', 'zero')
+        self.page(self.engine, 'docs/guide.md', 'one', 'zero')
+        self.decision(self.engine)
+        target, zero = 'docs/guide.md#one', 'docs/guide.md#zero'
+        shared_path = 'src/main.py'
+        self.mark(self.root, shared_path, target + ' role=produces',
+                  'engine::' + target + ' role=consumes', 'engine::ADR-001')
+        self.mark(self.engine, shared_path, 'application::' + target + ' role=produces',
+                  'application::./' + target + ' role=consumes',
+                  'application::' + target + ' role=produces', target + ' role=produces')
+        self.mark(adapter, shared_path, 'client-api::' + target + ' role=consumes,publishes')
+        self.mark(self.engine, 'tests/test_main.py', 'application::' + target + ' role=produces')
+
+        result = self.roles_result()
+        self.assertTrue(result['role_note'])
+        rows = self.rows(result)
+        row = rows[None, target]
+        self.assertEqual(row['tests'], 1)
+        local_roles = self.role_counts(total=1, produces=1)
+        engine_roles = self.role_counts(total=1, produces=1, consumes=1, both=1)
+        adapter_roles = self.role_counts(total=1, consumes=1, unrecognized=1)
+        counts = self.role_counts(total=3, produces=2, consumes=2, both=1, unrecognized=1)
+        self.assert_roles(row, counts, {
+            'src': local_roles, 'engine::src': engine_roles, 'adapter::src': adapter_roles})
+        self.assert_roles(rows[None, zero], self.role_counts(), {})
+        external = self.role_counts(total=1, consumes=1)
+        self.assert_roles(rows['engine', target], external, {'src': external})
+        self.assert_roles(rows['engine', zero], self.role_counts(), {})
+        self.assertEqual(rows['engine', 'ADR-001']['code']['src'], 1)
+        self.assertNotIn('role_counts', rows['engine', 'ADR-001'])
+        self.assertNotIn('role_layers', rows['engine', 'ADR-001'])
+
+        code, output = support.cli(self.root, 'map', '--roles')
+        self.assertEqual(code, 0, output)
+        header, *table = [[cell.strip() for cell in line.split('|')]
+                          for line in output.splitlines() if '|' in line]
+        targets = [cells[0] for cells in table]
+        self.assertIn('engine::' + target, targets)
+        start, end = targets.index(target), targets.index(zero)
+        produces, consumes = header.index('produces'), header.index('consumes')
+        layer_rows = [cells for cells in table[start + 1:end] if cells[1] in result['layers']]
+        self.assertEqual([(cells[0], cells[1], cells[produces], cells[consumes]) for cells in layer_rows],
+                         [('', 'src', '1', '0'), ('', 'engine::src', '1', '1'),
+                          ('', 'adapter::src', '0', '1')])
+
+    # @trace docs/ru/map.md#roles,docs/ru/map.md#repos
+    def test_roles_respect_test_only_reads_and_unavailable_sources(self):
+        failed = self.make_root('failed', repos={
+            'frontend': {'path': '../client', 'read': ['docs']}})
+        self.connect(('tests',), failed={'path': '../failed', 'read': ['code']})
+        support.set_config(self.root, codes={'T4': 'off'})
+        self.page(self.root, 'docs/guide.md', 'one')
+        target = 'docs/guide.md#one'
+        self.mark(self.root, 'src/main.py', target + ' role=produces')
+        self.mark(self.engine, 'src/main.py', 'application::' + target + ' role=consumes')
+        self.mark(self.engine, 'tests/test_main.py', 'application::' + target + ' role=consumes')
+        self.mark(failed, 'src/main.py', 'frontend::' + target + ' role=consumes')
+        support.wb(failed / 'src/unreadable.py', b'\xffinvalid')
+
+        result = self.roles_result()
+        self.assertTrue(result['incomplete'])
+        self.assertFalse(result['reproducible'])
+        self.assertEqual(result['signals'], [])
+        sources = {source['repo']: source['state'] for source in result['checks']['repos']}
+        self.assertEqual(sources['failed'], 'unavailable')
+        notes = {note['code']: note['text'] for note in result['notes']}
+        self.assertIn('engine', notes['repos-scope'])
+        self.assertNotIn('failed', notes['repos-scope'])
+        self.assertIn('failed', notes['repos-incomplete'])
+        self.assertEqual(result['layers'], ['src'])
+        row = self.rows(result)[None, target]
+        self.assertEqual(row['test_counts'], [{'repo': None, 'count': 0}, {'repo': 'engine', 'count': 1}])
+        local = self.role_counts(total=1, produces=1)
+        self.assert_roles(row, local, {'src': local})
+
     def test_code_and_tests_permissions_are_separate_and_use_neighbor_settings(self):
         self.page(self.root, 'docs/guide.md', 'one')
         support.set_config(self.engine, layers={'ui/*': 'ui', 'zero/*': 'empty', 'checks/*': 'tests'},

@@ -41,10 +41,10 @@ confirmation, state, JSON, and moves. Run `lipi help review` for help.
 
 ## Map the project <a id="map"></a>
 
-`lipi map` tabulates direct trace markers by target, code layer, and test. A zero
-means there are no links in that column. `lipi map --format json` returns the same
-rows and counts. Run `lipi help map` for help. This is a read-only command and uses
-no history or checks. See the [map reference](map.md).
+`lipi map` tabulates direct trace markers by target, code layer, and test. Zero
+means no markers were found. [`--roles`](map.md#roles) adds counts by role.
+`--format json` returns the same rows and counts. This read-only command skips
+history and checks. See the [map reference](map.md) or run `lipi help map`.
 
 ## Slice before a task <a id="slice"></a>
 
