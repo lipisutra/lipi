@@ -90,16 +90,15 @@ def change_code_under(root, anchor):
     return rel_path
 
 
-def change_codes_section(root, anchor, note=" правка для теста"):
-    """Правка раздела, на который указывает метка: строки таблицы кодов."""
+def change_codes_section(root, anchor):
+    """Заменяем текст ячейки, чтобы проверка T2/A4 не зависела от запаса до D3."""
     path = root / CODES_REL
     lines = path.read_text(encoding="utf-8").split("\n")
-    marker = '<a id="%s"></a>' % anchor
     for i, s in enumerate(lines):
-        if marker in s:
-            row = s.rstrip()
-            assert row.endswith("|"), row
-            lines[i] = row[:-1].rstrip() + note + " |"
+        row = RE_ROW.match(s)
+        if row and row[1] == anchor:
+            lines[i] = row[0] + " Новое описание. |"
+            assert lines[i] != s, s
             path.write_text("\n".join(lines), encoding="utf-8")
             return
     raise AssertionError("в %s нет строки с якорем %s" % (CODES_REL, anchor))
